@@ -50,11 +50,23 @@ private fun NSData.toByteArray(): ByteArray {
     return ptr.readBytes(size)
 }
 
-/** catalog.json 需作为 Bundle 资源打进 App（文件名 catalog.json）。 */
+/** catalog.json 需作为 Bundle 资源打进 App（文件名 catalog.json），用 POSIX 读取。 */
 internal actual fun readCatalogAsset(): String? {
     val path = NSBundle.mainBundle.pathForResource("catalog", ofType = "json") ?: return null
-    val data = NSData.dataWithContentsOfFile(path) ?: return null
-    return data.toByteArray().decodeToString()
+    return memScoped {
+        val f = fopen(path, "rb") ?: return@memScoped null
+        fseek(f, 0, 2)
+        val size = ftell(f)
+        fseek(f, 0, 0)
+        if (size <= 0) {
+            fclose(f)
+            return@memScoped null
+        }
+        val buf = ByteArray(size.toInt())
+        val read = buf.usePinned { fread(it.addressOf(0), 1u, size.toULong(), f) }
+        fclose(f)
+        if (read == size.toULong()) buf.decodeToString() else null
+    }
 }
 
 @OptIn(ObsoleteCoroutinesApi::class)

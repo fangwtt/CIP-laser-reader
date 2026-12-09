@@ -1,5 +1,7 @@
 package com.dsh.cipreader.core
 
+import kotlin.concurrent.Volatile
+
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 

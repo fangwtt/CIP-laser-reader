@@ -1,5 +1,7 @@
 package com.dsh.cipreader.core.cip
 
+import kotlin.text.Charsets
+
 import kotlin.math.abs
 import kotlin.math.floor
 
