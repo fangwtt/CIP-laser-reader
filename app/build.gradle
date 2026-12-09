@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.dsh.cipreader'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.dsh.cipreader'
+        minSdk 24
+        targetSdk 34
+        versionCode 14
+        versionName '3.10'
+        resConfigs 'zh', 'en'
+    }
+
+    signingConfigs {
+        release {
+            storeFile file('../keystore/release.jks')
+            storePassword 'cipreader123'
+            keyAlias 'cipreader'
+            keyPassword 'cipreader123'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            signingConfig signingConfigs.release
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CIP 极耳通讯</string>
+    <string name="title">CIP 极耳通讯</string>
+    <string name="subtitle">A1–A8 · CIP 参数</string>
+    <string name="settings">设置</string>
+    <string name="more">更多</string>
+    <string name="switch_group">切换 ›</string>
+    <string name="batch_actions">批量</string>
+    <string name="export">导出</string>
+    <string name="status_idle">未连接</string>
+    <string name="status_connecting">连接中</string>
+    <string name="status_connected">已连接</string>
+    <string name="status_error">通讯失败</string>
+    <string name="label_laser">激光</string>
+    <string name="label_group">功能</string>
+    <string name="laser_prefix">A%1$d / B%1$d</string>
+    <string name="read_page">读取本页</string>
+    <string name="batch_read">批量读取</string>
+    <string name="write_page">写入本页</string>
+    <string name="apply_short">套用 A[7]</string>
+    <string name="batch_write">批量写入</string>
+    <string name="apply_params">套用参数 A[7]=1</string>
+    <string name="entry_header">名称 / CIP 地址</string>
+    <string name="value_header">数值 / 类型</string>
+    <string name="selected_count">已选 %1$d</string>
+    <string name="page_format">%1$d / %2$d</string>
+    <string name="prev_page">上一页</string>
+    <string name="next_page">下一页</string>
+    <string name="no_value">—</string>
+    <string name="select_all">全选本页</string>
+</resources>
