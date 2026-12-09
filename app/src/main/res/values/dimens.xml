@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ===== 圆角档位 ===== -->
+    <dimen name="r8">8dp</dimen>
+    <dimen name="r12">12dp</dimen>
+    <dimen name="r16">16dp</dimen>
+    <dimen name="r20">20dp</dimen>
+    <dimen name="r24">24dp</dimen>
+
+    <!-- ===== 控件高度档位 ===== -->
+    <dimen name="control_sm">32dp</dimen>
+    <dimen name="control_md">40dp</dimen>
+    <dimen name="control_lg">48dp</dimen>
+    <dimen name="row_height">44dp</dimen>
+    <dimen name="matrix_row_height">40dp</dimen>
+    <dimen name="column_header_height">28dp</dimen>
+    <dimen name="bottom_bar_height">56dp</dimen>
+    <dimen name="top_bar_height">64dp</dimen>
+
+    <!-- ===== 间距档位 ===== -->
+    <dimen name="s4">4dp</dimen>
+    <dimen name="s8">8dp</dimen>
+    <dimen name="s12">12dp</dimen>
+    <dimen name="s16">16dp</dimen>
+    <dimen name="s20">20dp</dimen>
+    <dimen name="s24">24dp</dimen>
+
+    <!-- ===== 表格结构 ===== -->
+    <dimen name="col_frozen">72dp</dimen>
+    <dimen name="col_value">88dp</dimen>
+    <dimen name="col_int">64dp</dimen>
+    <dimen name="entry_value_width">96dp</dimen>
+    <dimen name="entry_unit_width">36dp</dimen>
+    <dimen name="entry_write_width">40dp</dimen>
+    <dimen name="entry_check_width">28dp</dimen>
+</resources>

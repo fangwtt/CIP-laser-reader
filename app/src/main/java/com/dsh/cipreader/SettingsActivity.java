@@ -1,25 +1,28 @@
 package com.dsh.cipreader;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import com.dsh.cip.CipClient;
+import com.dsh.cip.TagChunk;
+import com.dsh.cip.ValueType;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Dedicated settings screen: connection, liquid-glass appearance and tools. */
+/**
+ * 设置页（DESIGN-LOGIC §6）：软件底部三页签折叠为三个分组区块
+ * 「使用者分级 / 系统设定 / 进阶设定」+ 关于。
+ */
 public final class SettingsActivity extends Activity {
     private EditText etIp;
     private EditText etPort;
@@ -31,6 +34,9 @@ public final class SettingsActivity extends Activity {
     private TextView tvBlur;
     private TextView tvConc;
     private TextView tvDepth;
+    private TextView tvUserLevel;
+    private boolean destroyed;
+    private boolean initializingGlass = true;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
 
     @Override
@@ -47,6 +53,7 @@ public final class SettingsActivity extends Activity {
         tvBlur = findViewById(R.id.tvBlurValue);
         tvConc = findViewById(R.id.tvConcValue);
         tvDepth = findViewById(R.id.tvDepthValue);
+        tvUserLevel = findViewById(R.id.tvUserLevel);
 
         findViewById(R.id.tvBack).setOnClickListener(v -> finish());
         findViewById(R.id.btnSave).setOnClickListener(v -> saveConnection());
@@ -54,6 +61,7 @@ public final class SettingsActivity extends Activity {
         findViewById(R.id.btnApplyAppearance).setOnClickListener(v -> applyAppearance());
         findViewById(R.id.btnAuto).setOnClickListener(v ->
                 startActivity(new Intent(this, AutoSwitchActivity.class)));
+        findViewById(R.id.btnReadLevel).setOnClickListener(v -> readUserLevel());
 
         ArrayAdapter<String> modeAdapter = new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_item,
@@ -64,15 +72,36 @@ public final class SettingsActivity extends Activity {
         etIp.setText(CipSettings.host(this));
         etPort.setText(Integer.toString(CipSettings.port(this)));
 
+        final String[] glassLabels = {getString(R.string.glass_liquid),
+                getString(R.string.glass_frosted), getString(R.string.glass_acrylic),
+                getString(R.string.glass_solid)};
         ArrayAdapter<String> glassAdapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_item,
-                new String[]{"液态玻璃", "模糊", "亚克力", "纯色"});
+                android.R.layout.simple_spinner_item, glassLabels);
         glassAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spGlassMode.setAdapter(glassAdapter);
         spGlassMode.setSelection(GlassTheme.mode(this));
+        // 切换材质 → 自动落到该材质的默认参数（§2.4）
+        spGlassMode.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view,
+                                       int position, long id) {
+                if (initializingGlass) return;
+                int[] defaults = GlassTheme.modeDefaults(position);
+                sbBlur.setProgress(defaults[0]);
+                sbConcentration.setProgress(defaults[1]);
+                sbDepth.setProgress(defaults[2]);
+                updateLabels();
+                applyAppearance();
+            }
+
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {
+            }
+        });
         sbBlur.setProgress(GlassTheme.blur(this));
         sbConcentration.setProgress(GlassTheme.concentration(this));
         sbDepth.setProgress(GlassTheme.depth(this));
+        initializingGlass = false;
 
         SeekBar.OnSeekBarChangeListener listener = new SeekBar.OnSeekBarChangeListener() {
             @Override
@@ -86,6 +115,8 @@ public final class SettingsActivity extends Activity {
 
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
+                // 拉杆松手实时换肤：设置页本身即预览面
+                applyAppearance();
             }
         };
         sbBlur.setOnSeekBarChangeListener(listener);
@@ -98,9 +129,11 @@ public final class SettingsActivity extends Activity {
     }
 
     private void styleControls() {
+        GlassTheme.styleCard(findViewById(R.id.cardLevel));
         GlassTheme.styleCard(findViewById(R.id.cardConnection));
         GlassTheme.styleCard(findViewById(R.id.cardAppearance));
         GlassTheme.styleCard(findViewById(R.id.cardMore));
+        GlassTheme.styleCard(findViewById(R.id.cardAbout));
         GlassTheme.styleInput(etIp);
         GlassTheme.styleInput(etPort);
         GlassTheme.styleInput(spMode);
@@ -109,6 +142,7 @@ public final class SettingsActivity extends Activity {
         GlassTheme.styleButton(findViewById(R.id.btnTest), GlassDrawable.STYLE_SECONDARY);
         GlassTheme.styleButton(findViewById(R.id.btnApplyAppearance), GlassDrawable.STYLE_PRIMARY);
         GlassTheme.styleButton(findViewById(R.id.btnAuto), GlassDrawable.STYLE_SECONDARY);
+        GlassTheme.styleButton(findViewById(R.id.btnReadLevel), GlassDrawable.STYLE_SECONDARY);
     }
 
     private void updateLabels() {
@@ -169,13 +203,60 @@ public final class SettingsActivity extends Activity {
         }
     }
 
+    /** 使用者分级：读共用 A[8]（0 操作员 / 1 工程师 / 2 管理员）。 */
+    private void readUserLevel() {
+        saveConnectionQuiet();
+        toast("正在读取使用者分级…");
+        io.execute(() -> {
+            CipClient c = null;
+            try {
+                c = CipSettings.newClient(this);
+                c.connect();
+                TagChunk chunk = c.readTag("A", 8, 1, ValueType.AUTO);
+                final String text;
+                if (chunk != null && !chunk.values.isEmpty()) {
+                    int level = ((Number) chunk.values.get(0)).intValue();
+                    String name = level == 0 ? "操作员（只读）" : level == 1
+                            ? "工程师（可写参数）" : level == 2 ? "管理员（全部权限）"
+                            : "未知（" + level + "）";
+                    text = "当前等级：" + name + "（A[8]=" + level + "）";
+                } else {
+                    text = "当前等级：未读取";
+                }
+                runOnUiThread(() -> {
+                    if (!destroyed) tvUserLevel.setText(text);
+                });
+            } catch (Throwable e) {
+                runOnUiThread(() -> {
+                    if (!destroyed) {
+                        tvUserLevel.setText("当前等级：未读取");
+                        toast("尚未连接设备，请先在连接设置中测试连接");
+                    }
+                });
+            } finally {
+                if (c != null) c.close();
+            }
+        });
+    }
+
+    private void saveConnectionQuiet() {
+        try {
+            String host = etIp.getText().toString().trim();
+            int port = parsePort(etPort.getText().toString());
+            if (!host.isEmpty()) {
+                CipSettings.save(this, host, port, spMode.getSelectedItemPosition() == 1);
+                setResult(RESULT_OK);
+            }
+        } catch (IllegalArgumentException ignored) {
+        }
+    }
+
     private void applyAppearance() {
         GlassTheme.save(this, spGlassMode.getSelectedItemPosition(),
                 sbBlur.getProgress(), sbConcentration.getProgress(), sbDepth.getProgress());
         setResult(RESULT_OK);
         GlassTheme.applyActivity(this);
         styleControls();
-        toast("外观已应用");
     }
 
     private String friendly(Throwable e) {
@@ -190,6 +271,7 @@ public final class SettingsActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        destroyed = true;
         io.shutdownNow();
         super.onDestroy();
     }

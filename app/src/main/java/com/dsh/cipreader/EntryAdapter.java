@@ -24,6 +24,7 @@ public final class EntryAdapter extends BaseAdapter {
         void onToggle(CatalogEntry entry, boolean checked);
         void onClick(CatalogEntry entry);
         void onWrite(CatalogEntry entry);
+        void onEdit(CatalogEntry entry);
     }
 
     private final LayoutInflater inflater;
@@ -33,6 +34,7 @@ public final class EntryAdapter extends BaseAdapter {
     private final Map<String, String> values;
     private List<CatalogEntry> entries = Collections.emptyList();
     private Set<String> selected = Collections.emptySet();
+    private Set<String> dirtyIds = Collections.emptySet();
     private Map<String, String> types = Collections.emptyMap();
     private int laser = 1;
     private boolean showCheckbox = true;
@@ -45,7 +47,12 @@ public final class EntryAdapter extends BaseAdapter {
         this.listener = listener;
         this.values = values;
         this.colorNormal = 0xFFFFFFFF;
-        this.colorAlt = 0xFFF8FAFC;
+        this.colorAlt = 0xFFF2F6FC; // zebra：冷蓝灰白
+    }
+
+    /** 已改未写（EditText 有未写修改）的条目集合，由外部（Activity）维护。 */
+    public void setDirtyIds(Set<String> dirtyIds) {
+        this.dirtyIds = dirtyIds == null ? Collections.emptySet() : dirtyIds;
     }
 
     public void setData(List<CatalogEntry> data, int laser, Set<String> selected,
@@ -110,6 +117,11 @@ public final class EntryAdapter extends BaseAdapter {
                 public void afterTextChanged(Editable s) {
                     if (holder.boundId != null) {
                         values.put(holder.boundId, s.toString());
+                        dirtyIds.add(holder.boundId);
+                        if (holder.value != null) {
+                            holder.value.setBackgroundResource(R.drawable.bg_cell_dirty);
+                        }
+                        if (holder.entry != null) listener.onEdit(holder.entry);
                     }
                 }
             };
@@ -119,6 +131,7 @@ public final class EntryAdapter extends BaseAdapter {
         }
 
         final CatalogEntry entry = entries.get(position);
+        holder.entry = entry;
         boolean isSelected = selected.contains(entry.id);
         if (isSelected) {
             convertView.setBackgroundResource(R.drawable.bg_row_selected);
@@ -127,8 +140,11 @@ public final class EntryAdapter extends BaseAdapter {
         }
 
         holder.name.setText(entry.name);
-        holder.name.setTextColor(entry.defined ? 0xFF0F172A : 0xFF94A3B8);
-        holder.addr.setText(entry.address(laser));
+        holder.name.setTextColor(entry.defined ? 0xFF1D1D1F : 0xFF8E8E93);
+        String type = types.get(entry.id);
+        holder.addr.setText(entry.address(laser)
+                + (type == null || "未读".equals(type) ? "" : " · " + type));
+        holder.type.setText(entry.unit == null ? "" : entry.unit);
 
         holder.value.removeTextChangedListener(holder.watcher);
         holder.boundId = entry.id;
@@ -145,21 +161,21 @@ public final class EntryAdapter extends BaseAdapter {
             holder.value.setFocusable(true);
             holder.value.setClickable(true);
             holder.value.setCursorVisible(true);
-            holder.value.setBackgroundResource(R.drawable.bg_value_edit);
+            // 已改未写：未写修改 → 橙色 bg_cell_dirty
+            boolean dirty = dirtyIds.contains(entry.id);
+            holder.value.setBackgroundResource(dirty ? R.drawable.bg_cell_dirty : R.drawable.bg_value_edit);
             holder.value.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
                     | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
                     | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);
-            holder.value.setTextColor(0xFF0F172A);
+            holder.value.setTextColor(0xFF1D1D1F);
         } else {
             holder.value.removeTextChangedListener(holder.watcher);
             holder.value.setVisibility(View.GONE);
             holder.valueRead.setVisibility(View.VISIBLE);
-            holder.valueRead.setText(value == null ? "—" : value);
-            holder.valueRead.setTextColor(value == null ? 0xFF94A3B8 : 0xFF0F172A);
+            String shown = displayValue(entry, value);
+            holder.valueRead.setText(shown);
+            holder.valueRead.setTextColor(value == null ? 0xFF8E8E93 : 0xFF1D1D1F);
         }
-
-        String type = types.get(entry.id);
-        holder.type.setText(type == null ? "未读" : type);
 
         holder.check.setOnCheckedChangeListener(null);
         holder.check.setChecked(isSelected);
@@ -169,6 +185,26 @@ public final class EntryAdapter extends BaseAdapter {
         holder.write.setOnClickListener(v -> listener.onWrite(entry));
         convertView.setOnClickListener(v -> listener.onClick(entry));
         return convertView;
+    }
+
+    /**
+     * 数值显示：软件 20.0000 风格（4 位小数）；0/1 字段显示 开/关；未读显示 —。
+     */
+    static String displayValue(CatalogEntry entry, String raw) {
+        if (raw == null || raw.trim().isEmpty()) return "—";
+        if ("0/1".equals(entry.unit)) {
+            String t = raw.trim();
+            if ("1".equals(t) || "1.0".equals(t)) return "开";
+            if ("0".equals(t) || "0.0".equals(t)) return "关";
+            return raw;
+        }
+        try {
+            double d = Double.parseDouble(raw.trim());
+            if (Double.isNaN(d) || Double.isInfinite(d)) return raw;
+            return String.format(java.util.Locale.US, "%.4f", d);
+        } catch (NumberFormatException e) {
+            return raw;
+        }
     }
 
     private static final class ViewHolder {
@@ -181,5 +217,6 @@ public final class EntryAdapter extends BaseAdapter {
         TextView write;
         TextWatcher watcher;
         String boundId;
+        CatalogEntry entry;
     }
 }

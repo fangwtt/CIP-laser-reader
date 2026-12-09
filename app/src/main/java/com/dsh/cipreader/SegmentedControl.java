@@ -32,15 +32,17 @@ public final class SegmentedControl extends View {
         super(context, attrs);
         setClickable(true);
         float density = context.getResources().getDisplayMetrics().density;
-        track.setColor(0xFFEFEFF4);
-        pill.setColor(0xFFFFFFFF);
+        track.setColor((int) 0xFFE0FFFFFFL);
+        pill.setColor((int) 0xFFF5FFFFFFL);
         border.setStyle(Paint.Style.STROKE);
         border.setStrokeWidth(Math.max(1f, density));
-        border.setColor(0xFFE5E5EA);
+        border.setColor((int) 0xFFDCFFFFFFL);
         text.setTextAlign(Paint.Align.CENTER);
         text.setTextSize(12f * density);
-        text.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        pill.setShadowLayer(4f * density, 0f, 1.5f * density, 0x22000000);
+        text.setTypeface(android.graphics.Typeface.create("sans-serif-medium",
+                android.graphics.Typeface.NORMAL));
+        // 阴影基色：深藏青 #0A1E3C（不是纯黑）
+        pill.setShadowLayer(3f * density, 0f, 1.5f * density, 0x1F0A1E3C);
         setLayerType(LAYER_TYPE_SOFTWARE, null);
         spring = new SpringAnimator(value -> {
             center = value;
@@ -93,19 +95,21 @@ public final class SegmentedControl extends View {
         float width = segmentWidth();
         if (width <= 0) return;
         rect.set(0, 0, getWidth(), getHeight());
-        canvas.drawRoundRect(rect, 10f * density, 10f * density, track);
+        canvas.drawRoundRect(rect, 12f * density, 12f * density, track);
+        border.setColor((int) 0xFFC8FFFFFFL);
+        canvas.drawRoundRect(rect, 12f * density, 12f * density, border);
 
         float pillWidth = width - 4f * density;
-        pill.setColor(0xFFFFFFFF);
+        pill.setColor((int) 0xFFF5FFFFFFL);
         RectF pillRect = new RectF(center - pillWidth / 2f, 2f * density,
                 center + pillWidth / 2f, getHeight() - 2f * density);
-        canvas.drawRoundRect(pillRect, 8f * density, 8f * density, pill);
-        border.setColor(0xFFE5E5EA);
-        canvas.drawRoundRect(pillRect, 8f * density, 8f * density, border);
+        canvas.drawRoundRect(pillRect, 10f * density, 10f * density, pill);
+        border.setColor((int) 0xFFDCFFFFFFL);
+        canvas.drawRoundRect(pillRect, 10f * density, 10f * density, border);
 
         float baseline = (getHeight() - (text.ascent() + text.descent())) / 2f;
         for (int i = 0; i < LABELS.length; i++) {
-            text.setColor(i == preview ? 0xFF3291FF : 0xFF6E6E73);
+            text.setColor(i == preview ? 0xFF1D1D1F : isEnabled() ? 0xFF6E6E73 : 0xFFA3ADBD);
             canvas.drawText(LABELS[i], centerFor(i), baseline, text);
         }
     }

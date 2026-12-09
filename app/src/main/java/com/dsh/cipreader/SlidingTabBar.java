@@ -43,11 +43,11 @@ public final class SlidingTabBar extends View {
         textPaint.setTextSize(10f * density);
         textPaint.setTextAlign(Paint.Align.CENTER);
         textPaint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        fill.setColor(0xF0FFFFFF);
+        fill.setColor(0xEBFFFFFF);
         stroke.setStyle(Paint.Style.STROKE);
         stroke.setStrokeWidth(Math.max(1f, density));
-        stroke.setColor(0xFFE5E5EA);
-        fill.setShadowLayer(7f * density, 0f, 3f * density, 0x33000000);
+        stroke.setColor((int) 0xFFC8FFFFFFL);
+        fill.setShadowLayer(7f * density, 0f, 3f * density, 0x1F0A1E3C);
         setLayerType(LAYER_TYPE_SOFTWARE, null);
         spring = new SpringAnimator(value -> {
             indicatorCenter = value;
@@ -103,14 +103,14 @@ public final class SlidingTabBar extends View {
         float bottom = getHeight() - 5f * density;
         float center = Math.max(centerFor(0), Math.min(centerFor(COUNT - 1), indicatorCenter));
         pill.set(center - pillWidth / 2f, top, center + pillWidth / 2f, bottom);
-        fill.setColor(0xF0FFFFFF);
+        fill.setColor(0xEBFFFFFF);
         canvas.drawRoundRect(pill, 18f * density, 18f * density, fill);
-        stroke.setColor(0xFFE5E5EA);
+        stroke.setColor((int) 0xFFDCFFFFFFL);
         canvas.drawRoundRect(pill, 18f * density, 18f * density, stroke);
 
         for (int i = 0; i < COUNT; i++) {
             float cx = centerFor(i);
-            int color = (i == preview) ? 0xFF3291FF : 0xFF6E6E73;
+            int color = (i == preview) ? 0xFF3291FF : isEnabled() ? 0xFF6E6E73 : 0xFFA3ADBD;
             Drawable icon = icons[i];
             if (icon != null) {
                 int size = Math.round(20f * density);

@@ -3,7 +3,7 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#EDF3FB">
+    android:background="@color/bg_top">
 
     <ImageView
         android:id="@+id/ivBackdrop"
@@ -22,7 +22,7 @@
         <LinearLayout
             android:id="@+id/topBar"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="64dp"
             android:background="@android:color/transparent"
             android:gravity="center_vertical"
             android:orientation="horizontal"
@@ -32,11 +32,12 @@
             <TextView
                 android:id="@+id/tvBack"
                 android:layout_width="40dp"
-                android:layout_height="56dp"
+                android:layout_height="64dp"
                 android:background="?android:attr/selectableItemBackground"
+                android:contentDescription="返回"
                 android:gravity="center"
                 android:text="‹"
-                android:textColor="#0B1220"
+                android:textColor="@color/text_primary"
                 android:textSize="30sp" />
 
             <LinearLayout
@@ -50,9 +51,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:includeFontPadding="false"
-                    android:text="设置"
-                    android:textColor="#0B1220"
-                    android:textSize="18sp"
+                    android:text="@string/settings"
+                    android:textColor="@color/text_primary"
+                    android:textSize="19sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -61,8 +62,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:includeFontPadding="false"
-                    android:text="连接 · 外观 · 工具"
-                    android:textColor="#0369A1"
+                    android:text="使用者分级 · 连接 · 外观 · 巡检"
+                    android:textColor="@color/text_secondary"
                     android:textSize="9sp" />
             </LinearLayout>
         </LinearLayout>
@@ -72,32 +73,82 @@
             android:layout_height="0dp"
             android:layout_weight="1"
             android:clipToPadding="false"
-            android:paddingBottom="12dp">
+            android:paddingBottom="16dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp">
 
+                <!-- 使用者分级（软件底栏页签 1 折叠于此） -->
                 <LinearLayout
-                    android:id="@+id/cardConnection"
+                    android:id="@+id/cardLevel"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
                     android:layout_marginTop="4dp"
-                    android:layout_marginEnd="10dp"
-                    android:background="@color/surface"
+                    android:background="@drawable/bg_card"
                     android:orientation="vertical"
                     android:padding="14dp">
 
                     <TextView
+                        style="@style/TextCardTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:text="@string/user_level_title" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="8dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvUserLevel"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:includeFontPadding="false"
+                            android:text="当前等级：未读取"
+                            android:textColor="@color/text_primary"
+                            android:textSize="13sp" />
+
+                        <Button
+                            android:id="@+id/btnReadLevel"
+                            style="@style/SecondaryButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="40dp"
+                            android:minWidth="96dp"
+                            android:text="@string/user_level_read"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
                         android:includeFontPadding="false"
-                        android:text="连接设置"
-                        android:textColor="#0F172A"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                        android:text="分级说明：0 操作员只读 · 1 工程师可写参数 · 2 管理员全部（含配方与分级切换）。等级读取共用地址 A[8]。"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <!-- 系统设定：连接 -->
+                <LinearLayout
+                    android:id="@+id/cardConnection"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        style="@style/TextCardTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="系统设定 · 连接" />
 
                     <TextView
                         style="@style/Label"
@@ -141,7 +192,7 @@
                     <Spinner
                         android:id="@+id/spMode"
                         android:layout_width="match_parent"
-                        android:layout_height="38dp"
+                        android:layout_height="40dp"
                         android:layout_marginTop="4dp"
                         android:background="@drawable/bg_input"
                         android:paddingStart="8dp"
@@ -161,7 +212,7 @@
                             android:layout_height="40dp"
                             android:layout_weight="1"
                             android:text="保存连接"
-                            android:textSize="11sp" />
+                            android:textSize="12sp" />
 
                         <Button
                             android:id="@+id/btnTest"
@@ -171,34 +222,30 @@
                             android:layout_marginStart="8dp"
                             android:layout_weight="1"
                             android:text="测试连接"
-                            android:textSize="11sp" />
+                            android:textSize="12sp" />
                     </LinearLayout>
                 </LinearLayout>
 
+                <!-- 系统设定：外观 -->
                 <LinearLayout
                     android:id="@+id/cardAppearance"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:layout_marginTop="10dp"
-                    android:layout_marginEnd="10dp"
-                    android:background="@color/surface"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_card"
                     android:orientation="vertical"
                     android:padding="14dp">
 
                     <TextView
+                        style="@style/TextCardTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:includeFontPadding="false"
-                        android:text="液态玻璃外观"
-                        android:textColor="#0F172A"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                        android:text="系统设定 · 外观（本页即实时预览）" />
 
                     <Spinner
                         android:id="@+id/spGlassMode"
                         android:layout_width="match_parent"
-                        android:layout_height="38dp"
+                        android:layout_height="40dp"
                         android:layout_marginTop="8dp"
                         android:background="@drawable/bg_input"
                         android:paddingStart="8dp"
@@ -215,16 +262,18 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
+                            android:includeFontPadding="false"
                             android:text="模糊强度"
-                            android:textColor="#0F172A"
-                            android:textSize="11sp" />
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp" />
 
                         <TextView
                             android:id="@+id/tvBlurValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="#64748B"
-                            android:textSize="10sp" />
+                            android:includeFontPadding="false"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp" />
                     </LinearLayout>
 
                     <SeekBar
@@ -233,7 +282,7 @@
                         android:layout_height="32dp"
                         android:max="100"
                         android:progressTint="@color/accent"
-                        android:thumbTint="@color/accent" />
+                        android:thumb="@drawable/bg_slider" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -244,16 +293,18 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
+                            android:includeFontPadding="false"
                             android:text="玻璃浓度"
-                            android:textColor="#0F172A"
-                            android:textSize="11sp" />
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp" />
 
                         <TextView
                             android:id="@+id/tvConcValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="#64748B"
-                            android:textSize="10sp" />
+                            android:includeFontPadding="false"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp" />
                     </LinearLayout>
 
                     <SeekBar
@@ -262,7 +313,7 @@
                         android:layout_height="32dp"
                         android:max="100"
                         android:progressTint="@color/accent"
-                        android:thumbTint="@color/accent" />
+                        android:thumb="@drawable/bg_slider" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -273,16 +324,18 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
+                            android:includeFontPadding="false"
                             android:text="阴影深度"
-                            android:textColor="#0F172A"
-                            android:textSize="11sp" />
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp" />
 
                         <TextView
                             android:id="@+id/tvDepthValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="#64748B"
-                            android:textSize="10sp" />
+                            android:includeFontPadding="false"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp" />
                     </LinearLayout>
 
                     <SeekBar
@@ -291,7 +344,7 @@
                         android:layout_height="32dp"
                         android:max="100"
                         android:progressTint="@color/accent"
-                        android:thumbTint="@color/accent" />
+                        android:thumb="@drawable/bg_slider" />
 
                     <Button
                         android:id="@+id/btnApplyAppearance"
@@ -300,28 +353,24 @@
                         android:layout_height="40dp"
                         android:layout_marginTop="6dp"
                         android:text="应用外观"
-                        android:textSize="11sp" />
+                        android:textSize="12sp" />
                 </LinearLayout>
 
+                <!-- 进阶设定 -->
                 <LinearLayout
                     android:id="@+id/cardMore"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:layout_marginTop="10dp"
-                    android:layout_marginEnd="10dp"
-                    android:background="@color/surface"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_card"
                     android:orientation="vertical"
                     android:padding="14dp">
 
                     <TextView
+                        style="@style/TextCardTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:includeFontPadding="false"
-                        android:text="工具"
-                        android:textColor="#0F172A"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                        android:text="@string/advanced_settings_title" />
 
                     <Button
                         android:id="@+id/btnAuto"
@@ -330,16 +379,43 @@
                         android:layout_height="40dp"
                         android:layout_marginTop="8dp"
                         android:text="多激光自动巡检"
-                        android:textSize="11sp" />
+                        android:textSize="12sp" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="8dp"
+                        android:includeFontPadding="false"
+                        android:text="数据格式修正：点主页/读写页任一行的名称，可改显示与写入格式（DINT/INT/UINT/WORD/BOOL/HEX），立即用已读原始字节重新解释。"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <!-- 关于 -->
+                <LinearLayout
+                    android:id="@+id/cardAbout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        style="@style/TextCardTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/about_title" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:includeFontPadding="false"
                         android:lineSpacingExtra="3dp"
-                        android:text="CIP 极耳通讯 v3.10\nC/D 极耳参数：100 组 × 每组 16 项\n所有写入按单个 CIP 地址发送，不要求地址连续。"
-                        android:textColor="#64748B"
-                        android:textSize="10sp" />
+                        android:text="CIP 极耳通讯 v4.0\n协议：EtherNet/IP CIP（单地址读写）\nC/D 极耳参数：100 组 × 每组 16 项\n所有写入按单个 CIP 地址发送，不要求地址连续。\n免责声明：参数写入会实时作用于激光设备，请确认设备处于安全状态后再操作。"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp" />
                 </LinearLayout>
             </LinearLayout>
         </ScrollView>

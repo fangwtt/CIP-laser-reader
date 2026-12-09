@@ -1,21 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#EFEFF4</color>
+    <!-- ===== 背景（冷蓝浅色体系，无紫无粉无霓虹）===== -->
+    <color name="bg">#EFF7FF</color>
+    <color name="bg_top">#F6FAFF</color>
+    <color name="bg_bottom">#EFF7FF</color>
+    <color name="bg_deep">#E9F3FF</color>
+    <color name="spot_blue_1">#D6E8FF</color>
+    <color name="spot_blue_2">#BFD9FF</color>
+    <color name="spot_blue_3">#CDE4FF</color>
     <color name="surface">#FFFFFF</color>
-    <color name="top_bar">#0B1220</color>
+    <color name="zebra">#F2F6FC</color>
+    <color name="disabled_bg">#EDF1F8</color>
+
+    <!-- ===== 玻璃 tint / 描边 / 高光 / 阴影 ===== -->
+    <color name="glass_fill">#FFFFFF</color>
+    <color name="rim_light">#FFFFFF</color>
+    <color name="edge_blue">#2F6BB4</color>
+    <color name="shadow_navy">#0A1E3C</color>
+    <color name="divider">#E3E9F5</color>
+    <color name="input_border">#E3E9F5</color>
+    <color name="scrim">#0A1E3C</color>
+
+    <!-- ===== 主色 / 文字 / 状态 ===== -->
+    <color name="accent">#3291FF</color>
+    <color name="accent_top">#4CA1FF</color>
+    <color name="accent_dark">#0060DF</color>
+    <color name="accent_soft">#E8F1FF</color>
     <color name="text_primary">#1D1D1F</color>
     <color name="text_secondary">#6E6E73</color>
     <color name="text_muted">#8E8E93</color>
-    <color name="accent">#3291FF</color>
-    <color name="accent_dark">#0060DF</color>
-    <color name="accent_soft">#E8F1FF</color>
-    <color name="border">#E5E5EA</color>
+    <color name="disabled_text">#A3ADBD</color>
     <color name="ok">#16A34A</color>
     <color name="ok_soft">#DCFCE7</color>
+    <color name="ok_deep">#15803D</color>
     <color name="warn">#D97706</color>
     <color name="warn_soft">#FEF3C7</color>
+    <color name="warn_deep">#B45309</color>
     <color name="error">#DC2626</color>
     <color name="error_soft">#FEE2E2</color>
-    <color name="row_alt">#F2F2F7</color>
+    <color name="error_deep">#B91C1C</color>
+    <color name="edit_dirty_bg">#FEF6E7</color>
+
+    <!-- ===== 兼容旧引用 ===== -->
+    <color name="top_bar">#1D1D1F</color>
+    <color name="border">#E3E9F5</color>
+    <color name="row_alt">#F2F6FC</color>
     <color name="white">#FFFFFF</color>
 </resources>

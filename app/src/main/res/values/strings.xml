@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">CIP 极耳通讯</string>
     <string name="title">CIP 极耳通讯</string>
-    <string name="subtitle">A1–A8 · CIP 参数</string>
+    <string name="subtitle">L1–L8 · CIP 参数工作台</string>
     <string name="settings">设置</string>
     <string name="more">更多</string>
     <string name="switch_group">切换 ›</string>
@@ -22,11 +22,50 @@
     <string name="batch_write">批量写入</string>
     <string name="apply_params">套用参数 A[7]=1</string>
     <string name="entry_header">名称 / CIP 地址</string>
-    <string name="value_header">数值 / 类型</string>
-    <string name="selected_count">已选 %1$d</string>
+    <string name="value_header">数值</string>
+    <string name="unit_header">单位</string>
+    <string name="selected_count">已选 %1$d/100</string>
     <string name="page_format">%1$d / %2$d</string>
     <string name="prev_page">上一页</string>
     <string name="next_page">下一页</string>
     <string name="no_value">—</string>
     <string name="select_all">全选本页</string>
+
+    <!-- 工具栏 chips -->
+    <string name="tool_energy">能量测试</string>
+    <string name="tool_recipe_load">配方载入</string>
+    <string name="tool_recipe_save">配方保存</string>
+    <string name="tool_preview">轨迹预览</string>
+
+    <!-- 六页签 -->
+    <string name="tab_laser_params">激光参数</string>
+    <string name="tab_pole_setup">极片设定</string>
+    <string name="tab_tab_params">极耳参数</string>
+    <string name="tab_other_shapes">其他形状参数</string>
+    <string name="tab_device_setup">设备设定</string>
+    <string name="tab_comm_setup">通讯设定</string>
+
+    <!-- 全局生效提示 -->
+    <string name="global_data_hint">该数据对所有激光生效</string>
+    <string name="mapping_todo">映射待确认</string>
+
+    <!-- 激光参数卡片 -->
+    <string name="card_tab_top">极耳顶部切割参数</string>
+    <string name="card_hole">定位孔切割参数</string>
+    <string name="card_tab_cut">极耳切割参数</string>
+    <string name="card_base_cut">基材切割参数</string>
+    <string name="card_line_cut">直线切割参数</string>
+    <string name="card_laser_main">激光参数</string>
+    <string name="badge_section_hint">段代号（切割段），与数据区 A/B/C/D 无关</string>
+
+    <!-- 设置页 -->
+    <string name="user_level_title">使用者分级</string>
+    <string name="user_level_read">读取等级</string>
+    <string name="system_settings_title">系统设定</string>
+    <string name="advanced_settings_title">进阶设定</string>
+    <string name="about_title">关于</string>
+    <string name="glass_liquid">液态玻璃</string>
+    <string name="glass_frosted">小米磨砂</string>
+    <string name="glass_acrylic">亚克力</string>
+    <string name="glass_solid">纯色</string>
 </resources>

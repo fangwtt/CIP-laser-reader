@@ -1,20 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:minHeight="56dp"
+    android:layout_height="44dp"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="4dp"
-    android:paddingTop="5dp"
-    android:paddingEnd="8dp"
-    android:paddingBottom="5dp">
+    android:paddingEnd="4dp">
 
     <CheckBox
         android:id="@+id/cbEntry"
-        android:layout_width="36dp"
-        android:layout_height="44dp"
-        android:buttonTint="@color/accent"
+        android:layout_width="28dp"
+        android:layout_height="40dp"
+        android:button="@drawable/bg_checkbox"
+        android:buttonTint="@null"
         android:focusable="false"
         android:gravity="center"
         android:padding="0dp" />
@@ -39,26 +37,26 @@
             android:id="@+id/tvAddr"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
+            android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:fontFamily="monospace"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:textColor="#6E6E73"
-            android:textSize="10sp" />
+            android:textColor="@color/text_secondary"
+            android:textSize="9sp" />
     </LinearLayout>
 
-    <LinearLayout
-        android:layout_width="80dp"
-        android:layout_height="wrap_content"
-        android:orientation="vertical">
+    <FrameLayout
+        android:layout_width="96dp"
+        android:layout_height="match_parent">
 
         <TextView
             android:id="@+id/tvValueRead"
             android:layout_width="match_parent"
-            android:layout_height="29dp"
+            android:layout_height="match_parent"
             android:ellipsize="end"
             android:fontFamily="monospace"
+            android:fontFeatureSettings="tnum"
             android:gravity="end|center_vertical"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -70,9 +68,10 @@
         <EditText
             android:id="@+id/etValue"
             android:layout_width="match_parent"
-            android:layout_height="29dp"
+            android:layout_height="match_parent"
             android:background="@drawable/bg_value_edit"
             android:fontFamily="monospace"
+            android:fontFeatureSettings="tnum"
             android:gravity="end|center_vertical"
             android:hint="—"
             android:importantForAutofill="no"
@@ -87,29 +86,28 @@
             android:textSize="13sp"
             android:textStyle="bold"
             android:visibility="gone" />
+    </FrameLayout>
 
-        <TextView
-            android:id="@+id/tvType"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:ellipsize="end"
-            android:gravity="end"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:textColor="#8E8E93"
-            android:textSize="9sp" />
-    </LinearLayout>
+    <TextView
+        android:id="@+id/tvType"
+        android:layout_width="36dp"
+        android:layout_height="match_parent"
+        android:ellipsize="end"
+        android:gravity="end|center_vertical"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="@color/text_muted"
+        android:textSize="10sp" />
 
     <TextView
         android:id="@+id/tvWrite"
-        android:layout_width="24dp"
-        android:layout_height="36dp"
+        android:layout_width="40dp"
+        android:layout_height="32dp"
         android:layout_marginStart="2dp"
-        android:background="?android:attr/selectableItemBackground"
+        android:background="@drawable/bg_btn_small"
         android:gravity="center"
         android:text="写"
-        android:textColor="#3291FF"
-        android:textSize="10sp"
+        android:textColor="@color/accent_dark"
+        android:textSize="11sp"
         android:textStyle="bold" />
 </LinearLayout>

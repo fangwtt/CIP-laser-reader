@@ -35,7 +35,7 @@ public final class BatchWriteDialog {
             return;
         }
         if (entries.size() > 100) {
-            Toast.makeText(activity, "一次最多批量写入 100 个地址，请减少选择", Toast.LENGTH_LONG).show();
+            Toast.makeText(activity, "一次最多批量写入 100 个地址", Toast.LENGTH_LONG).show();
             return;
         }
 
