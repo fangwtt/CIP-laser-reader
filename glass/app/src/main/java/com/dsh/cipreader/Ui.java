@@ -76,6 +76,27 @@ public final class Ui {
     }
 
     /** 主线程执行（页面回调辅助）。 */
+    /** 导出文本到 Download/DSH-Go（API29+ 用 MediaStore，无需权限）。 */
+    public static boolean saveToDownloads(Context ctx, String fileName, String content) {
+        try {
+            android.content.ContentValues cv = new android.content.ContentValues();
+            cv.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+            cv.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+            cv.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,
+                    android.os.Environment.DIRECTORY_DOWNLOADS + "/DSH-Go");
+            android.net.Uri uri = ctx.getContentResolver().insert(
+                    android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+            if (uri == null) return false;
+            java.io.OutputStream os = ctx.getContentResolver().openOutputStream(uri);
+            if (os == null) return false;
+            os.write(content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            os.close();
+            return true;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
     public static void runOnMain(Context ctx, Runnable r) {
         new android.os.Handler(android.os.Looper.getMainLooper()).post(r);
     }

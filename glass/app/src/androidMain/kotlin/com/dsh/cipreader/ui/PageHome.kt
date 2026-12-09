@@ -89,39 +89,41 @@ fun HomePage(appState: AppState, session: CipSession, backdrop: Backdrop) {
             )
         }
 
-        // 趋势图（Canvas 双线，180 点环形缓冲）
-        GlassCard(
+        // 三条独立曲线：功率% / 频率kHz / 流水线速度m/min
+        val latest = appState.samples.lastOrNull()
+        TrendCard(
             backdrop = backdrop,
-            title = "趋势",
-            subtitle = "180 点 · ${appState.intervalSec}s/点"
-        ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                LegendDot(Tokens.Accent, "功率 %")
-                LegendDot(Tokens.Ok, "速度 m/min")
-            }
-            TrendCanvas(
-                samples = appState.samples,
-                intervalSec = appState.intervalSec,
-                connected = appState.status == CipSession.ST_CONNECTED,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(190.dp)
-                    .padding(top = 4.dp)
-            )
-            if (appState.status != CipSession.ST_CONNECTED) {
-                Text(
-                    "未连接，暂停采集",
-                    fontSize = 12.sp,
-                    color = Tokens.TextMuted,
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(top = 6.dp)
-                )
-            }
-        }
+            title = "功率 %",
+            latestText = latest?.power?.let { Ui.trimNum(it) } ?: "—",
+            color = Tokens.Accent,
+            samples = appState.samples,
+            intervalSec = appState.intervalSec,
+            connected = appState.status == CipSession.ST_CONNECTED,
+            fixedMax = 100.0,
+            valueOf = { it.power }
+        )
+        TrendCard(
+            backdrop = backdrop,
+            title = "频率 kHz",
+            latestText = latest?.freq?.let { Ui.trimNum(it) } ?: "—",
+            color = Tokens.Warn,
+            samples = appState.samples,
+            intervalSec = appState.intervalSec,
+            connected = appState.status == CipSession.ST_CONNECTED,
+            fixedMax = null,
+            valueOf = { it.freq }
+        )
+        TrendCard(
+            backdrop = backdrop,
+            title = "流水线速度 m/min",
+            latestText = latest?.speedMmin?.let { Ui.fmt2(it) } ?: "—",
+            color = Tokens.Ok,
+            samples = appState.samples,
+            intervalSec = appState.intervalSec,
+            connected = appState.status == CipSession.ST_CONNECTED,
+            fixedMax = null,
+            valueOf = { it.speedMmin }
+        )
 
         Box(Modifier.height(8.dp))
     }
@@ -172,22 +174,51 @@ private fun LegendDot(color: Color, label: String) {
  * 双线趋势图：功率% 左轴 0-100，速度右轴自动量程，mm:ss 时间轴。
  */
 @Composable
+private fun TrendCard(
+    backdrop: Backdrop,
+    title: String,
+    latestText: String,
+    color: Color,
+    samples: List<Sample>,
+    intervalSec: Int,
+    connected: Boolean,
+    fixedMax: Double?,
+    valueOf: (Sample) -> Double?,
+) {
+    GlassCard(backdrop = backdrop, title = title, subtitle = "最新 $latestText · ${intervalSec}s/点 · 180 点") {
+        TrendCanvas(
+            samples = samples,
+            intervalSec = intervalSec,
+            connected = connected,
+            color = color,
+            fixedMax = fixedMax,
+            valueOf = valueOf,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(150.dp)
+                .padding(top = 4.dp)
+        )
+    }
+}
+
+@Composable
 private fun TrendCanvas(
     samples: List<Sample>,
     intervalSec: Int,
     connected: Boolean,
+    color: Color,
+    fixedMax: Double?,
+    valueOf: (Sample) -> Double?,
     modifier: Modifier = Modifier
 ) {
-    val powerColor = Tokens.Accent
-    val speedColor = Tokens.Ok
     val gridColor = Color(0xFFD9E7F6)
     val labelColor = Tokens.TextMuted
     val textMeasurer = rememberTextMeasurer()
     val axisStyle = TextStyle(fontSize = 9.sp, color = labelColor)
 
     Canvas(modifier) {
-        val padLeft = 30.dp.toPx()
-        val padRight = 42.dp.toPx()
+        val padLeft = 34.dp.toPx()
+        val padRight = 10.dp.toPx()
         val padTop = 8.dp.toPx()
         val padBottom = 16.dp.toPx()
         val chartW = size.width - padLeft - padRight
@@ -199,27 +230,33 @@ private fun TrendCanvas(
             return padLeft + i * step
         }
 
-        fun yOfPower(v: Double): Float =
-            padTop + (chartH * (1f - (v / 100.0).toFloat()))
+        // 量程
+        val values = samples.mapNotNull(valueOf)
+        var vMin: Double
+        var vMax: Double
+        if (fixedMax != null) {
+            vMin = 0.0
+            vMax = fixedMax
+        } else {
+            vMin = values.minOrNull() ?: 0.0
+            vMax = values.maxOrNull() ?: 1.0
+            if (vMax - vMin < 0.001) vMax = vMin + 1.0
+            val padV = (vMax - vMin) * 0.1
+            vMin = max(0.0, vMin - padV)
+            vMax = vMax + padV
+        }
 
-        // 速度右轴自动量程
-        val speeds = samples.mapNotNull { it.speedMmin }
-        var sMin = speeds.minOrNull() ?: 0.0
-        var sMax = speeds.maxOrNull() ?: 1.0
-        if (sMax - sMin < 0.001) sMax = sMin + 1.0
-        val sPad = (sMax - sMin) * 0.1
-        sMin = max(0.0, sMin - sPad)
-        sMax = sMax + sPad
+        fun yOf(v: Double): Float =
+            padTop + (chartH * (1f - ((v - vMin) / (vMax - vMin)).toFloat()))
 
-        fun yOfSpeed(v: Double): Float =
-            padTop + (chartH * (1f - ((v - sMin) / (sMax - sMin)).toFloat()))
-
-        // 网格 + 左轴刻度 0/25/50/75/100
-        for (g in 0..4) {
-            val p = g * 25
-            val y = yOfPower(p.toDouble())
+        // 网格 + 左轴刻度
+        val ticks = if (fixedMax != null) 4 else 3
+        for (g in 0..ticks) {
+            val v = vMin + (vMax - vMin) * g / ticks
+            val y = yOf(v)
             drawLine(gridColor, Offset(padLeft, y), Offset(padLeft + chartW, y), 1.dp.toPx())
-            val label = "$p"
+            val label = if (v >= 1000) String.format("%.0f", v)
+            else if (v >= 100) String.format("%.0f", v) else String.format("%.1f", v)
             val measured = textMeasurer.measure(label, axisStyle)
             drawText(
                 textMeasurer,
@@ -228,19 +265,7 @@ private fun TrendCanvas(
                 axisStyle
             )
         }
-        // 右轴刻度（3 个）
-        for (g in 0..2) {
-            val v = sMin + (sMax - sMin) * g / 2
-            val y = yOfSpeed(v)
-            val label = if (v >= 100) String.format("%.0f", v) else String.format("%.1f", v)
-            val measured = textMeasurer.measure(label, axisStyle)
-            drawText(
-                textMeasurer,
-                label,
-                Offset(size.width - padRight + 6.dp.toPx(), y - measured.size.height / 2f),
-                axisStyle
-            )
-        }
+
         // 时间轴（mm:ss）：右端为当前，向左回溯
         for (g in 0..2) {
             val frac = 1f - g / 2f
@@ -256,12 +281,13 @@ private fun TrendCanvas(
             )
         }
 
-        fun drawSeries(values: List<Double?>, yOf: (Double) -> Float, color: Color) {
-            if (values.isEmpty()) return
+        // 折线
+        val pts = values
+        if (pts.isNotEmpty()) {
             val path = Path()
             var started = false
-            for (i in values.indices) {
-                val v = values[i] ?: continue
+            for (i in samples.indices) {
+                val v = valueOf(samples[i]) ?: continue
                 val x = xOf(i)
                 val y = yOf(v)
                 if (!started) {
@@ -273,9 +299,6 @@ private fun TrendCanvas(
             }
             drawPath(path, color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
         }
-
-        drawSeries(samples.map { it.power }, ::yOfPower, powerColor)
-        drawSeries(samples.map { it.speedMmin }, ::yOfSpeed, speedColor)
 
         // 空态提示
         if (!connected || samples.size < 2) {

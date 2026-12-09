@@ -1,6 +1,7 @@
 package com.dsh.cipreader.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -19,8 +20,12 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.dsh.cipreader.R
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -86,6 +92,8 @@ fun PolePage(appState: AppState, session: CipSession, backdrop: Backdrop) {
     val dirtyParam = remember { mutableStateMapOf<Int, Double>() }
     var tableBusy by remember { mutableStateOf(false) }
     var editRow by remember { mutableStateOf<Int?>(null) }
+    var editSeg by remember { mutableStateOf(false) }
+    var editSegField by remember { mutableStateOf<Int?>(null) }
 
     val totalPages = 7
     val pageStart = tablePage * 20 + 1
@@ -127,7 +135,7 @@ fun PolePage(appState: AppState, session: CipSession, backdrop: Backdrop) {
         val endN = startN + 19
         val lenStart = lenIdx(startN)
         val paramStart = paramIdx(startN)
-        var remaining = 4
+        var remaining = 6
         fun readOneRange(t: String, start: Int, count: Int) {
             session.readRange(t, start, count) { tt, ii, chunk ->
                 if (chunk != null) {
@@ -145,6 +153,8 @@ fun PolePage(appState: AppState, session: CipSession, backdrop: Backdrop) {
         readOneRange(tag, lenStart, 20)
         readOneRange(tag, paramStart, 20)
         readOneRange(tag, 255, 1) // 段数
+        readOneRange(tag, 418, 1) // 起始段数
+        readOneRange(tag, 439, 1) // 总段长修改量
         readOneRange(tag, 276, 1) // 极片总长度
     }
 
@@ -251,6 +261,25 @@ fun PolePage(appState: AppState, session: CipSession, backdrop: Backdrop) {
         readCd()
     }
 
+    LaunchedEffect(appState.refreshTick) {
+        if (appState.refreshTick > 0) {
+            readCd()
+            readTablePage()
+        }
+    }
+
+    LaunchedEffect(appState.readRequest) {
+        if (appState.readRequest > 0) {
+            readCd()
+            readTablePage()
+        }
+    }
+
+    // 切换上一页/下一页时自动读取当前页参数
+    LaunchedEffect(tablePage) {
+        readTablePage()
+    }
+
     Column(
         Modifier
             .fillMaxWidth()
@@ -258,32 +287,12 @@ fun PolePage(appState: AppState, session: CipSession, backdrop: Backdrop) {
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // 操作条
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            GlassButton(backdrop, "读取本页", primary = false, enabled = !tableBusy) { readTablePage() }
-            GlassButton(backdrop, "批量读取", primary = false, enabled = !tableBusy) { readSelected() }
-            GlassButton(backdrop, "写入本页", primary = false, enabled = !tableBusy) { writeDirty(true) }
-        }
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            GlassButton(backdrop, "批量写入", primary = false, enabled = !tableBusy) { writeDirty(false) }
-            GlassButton(
-                backdrop,
-                "套用",
-                enabled = appState.pendingWrites == 0
-            ) { appState.apply() }
-        }
 
         // 1) 梯形示意图
         TabDiagramCard(
             backdrop = backdrop,
             cdMode = cdMode,
-            onMode = { cdMode = it },
+            onMode = { cdMode = it; readCd() },
             group = cdGroup,
             cdValues = cdValues
         )
@@ -292,9 +301,9 @@ fun PolePage(appState: AppState, session: CipSession, backdrop: Backdrop) {
         CdGroupCard(
             backdrop = backdrop,
             mode = cdMode,
-            onMode = { cdMode = it },
+            onMode = { cdMode = it; readCd() },
             group = cdGroup,
-            onGroup = { cdGroup = it },
+            onGroup = { cdGroup = it; readCd() },
             reading = cdReading,
             onRead = { readCd() },
             entries = catalog.group(if (cdMode == "C") "c" else "d")
@@ -317,6 +326,8 @@ fun PolePage(appState: AppState, session: CipSession, backdrop: Backdrop) {
             dirtyLen = dirtyLen,
             dirtyParam = dirtyParam,
             onRowEdit = { editRow = it },
+            onEditSegment = { editSeg = true },
+            onEditSegField = { editSegField = it },
             onToggleAll = { check ->
                 for (n in pageStart..pageStart + 19) {
                     if (check) {
@@ -390,6 +401,100 @@ fun PolePage(appState: AppState, session: CipSession, backdrop: Backdrop) {
         }
     }
 
+    // 段字段编辑弹窗（段数/起始段数/总段长修改量）
+    editSegField?.let { idx ->
+        val labels = mapOf(255 to "段数", 418 to "起始段数", 439 to "总段长修改量")
+        val units = mapOf(255 to "1~100", 418 to "1~100", 439 to "mm")
+        val label = labels[idx] ?: "段数"
+        val unit = units[idx] ?: ""
+        var segText by remember(idx) {
+            mutableStateOf(tabValues["$tag|$idx"]?.let { Ui.trimNum(it) } ?: "")
+        }
+        GlassDialog(
+            backdrop,
+            "$label · $tag[$idx]",
+            onDismiss = { editSegField = null }
+        ) {
+            OutlinedTextField(
+                value = segText,
+                onValueChange = { segText = it },
+                label = { Text("$label（$unit）") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(
+                Modifier.fillMaxWidth().padding(top = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                GlassButton(backdrop, "取消", primary = false, modifier = Modifier.weight(1f)) {
+                    editSegField = null
+                }
+                GlassButton(backdrop, "写入", modifier = Modifier.weight(1f)) {
+                    val v = Ui.parseNumber(segText)
+                    if (v == null) {
+                        appState.toast("无效数值")
+                        return@GlassButton
+                    }
+                    session.write(tag, idx, v) { okCount, msg ->
+                        if (okCount > 0) {
+                            tabValues["$tag|$idx"] = v
+                            appState.toast("$label 已写入 $tag[$idx] = ${Ui.trimNum(v)}（未自动套用）")
+                            editSegField = null
+                        } else {
+                            appState.toast("写入失败：" + msg)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 段数编辑弹窗（A[255]）
+    editSeg.let { show ->
+        if (show) {
+            var segText by remember { mutableStateOf(
+                tabValues["$tag|255"]?.let { Ui.trimNum(it) } ?: ""
+            ) }
+            GlassDialog(
+                backdrop,
+                "极耳段数 · A[255]",
+                onDismiss = { editSeg = false }
+            ) {
+                OutlinedTextField(
+                    value = segText,
+                    onValueChange = { segText = it },
+                    label = { Text("段数（1~100）") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    GlassButton(backdrop, "取消", primary = false, modifier = Modifier.weight(1f)) {
+                        editSeg = false
+                    }
+                    GlassButton(backdrop, "写入", modifier = Modifier.weight(1f)) {
+                        val v = Ui.parseNumber(segText)
+                        if (v == null) {
+                            appState.toast("无效数值")
+                            return@GlassButton
+                        }
+                        session.write(tag, 255, v) { okCount, msg ->
+                            if (okCount > 0) {
+                                tabValues["$tag|255"] = v
+                                appState.toast("段数已写入 A[255] = ${Ui.trimNum(v)}（未自动套用）")
+                                editSeg = false
+                            } else {
+                                appState.toast("写入失败：" + msg)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // L 行编辑弹窗（长度 / 使用参数）
     editRow?.let { n ->
         var lenText by remember(n) {
@@ -412,14 +517,14 @@ fun PolePage(appState: AppState, session: CipSession, backdrop: Backdrop) {
             OutlinedTextField(
                 value = lenText,
                 onValueChange = { lenText = it },
-                label = { Text("长度（mm）") },
+                label = { Text("间距（mm）") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
                 value = paramText,
                 onValueChange = { paramText = it },
-                label = { Text("使用参数（1~100）") },
+                label = { Text("极耳参数（1~100）") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
             )
@@ -485,87 +590,18 @@ private fun TabDiagramCard(
             GlassPill(backdrop, "C 组", selected = cdMode == "C", onClick = { onMode("C") })
             GlassPill(backdrop, "D 组", selected = cdMode == "D", onClick = { onMode("D") })
         }
-        BoxWithConstraints(
+        Box(
             Modifier
                 .fillMaxWidth()
-                .height(180.dp)
                 .padding(top = 6.dp)
+                .height(240.dp)
         ) {
-            val w = maxWidth
-            val h = 180.dp
-
-            Canvas(Modifier.fillMaxWidth().height(180.dp)) {
-                fun pathOf(
-                    x1: Float, y1: Float, x2: Float, y2: Float,
-                    x3: Float, y3: Float, x4: Float, y4: Float
-                ): Path {
-                    return Path().apply {
-                        moveTo(x1 * size.width, y1 * size.height)
-                        lineTo(x2 * size.width, y2 * size.height)
-                        lineTo(x3 * size.width, y3 * size.height)
-                        lineTo(x4 * size.width, y4 * size.height)
-                        close()
-                    }
-                }
-                val line = Color(0xFF2F6BB4)
-                val fill = Color(0xFFD6E8FF).copy(alpha = 0.45f)
-                val upper = pathOf(0.35f, 0.18f, 0.65f, 0.18f, 0.73f, 0.52f, 0.27f, 0.52f)
-                val lower = pathOf(0.27f, 0.52f, 0.73f, 0.52f, 0.83f, 0.84f, 0.17f, 0.84f)
-                drawPath(upper, fill)
-                drawPath(lower, fill)
-                drawPath(upper, line, style = Stroke(1.6.dp.toPx()))
-                drawPath(lower, line, style = Stroke(1.6.dp.toPx()))
-                val dots = listOf(
-                    0.50f to 0.18f, // N
-                    0.35f to 0.20f, // Rt1
-                    0.65f to 0.20f, // Rt2
-                    0.32f to 0.35f, // H
-                    0.50f to 0.52f, // M
-                    0.29f to 0.52f, // Rb1
-                    0.71f to 0.52f, // Rb2
-                    0.29f to 0.68f, // Hs
-                    0.50f to 0.60f, // Ns
-                    0.30f to 0.56f, // Rs1
-                    0.70f to 0.56f, // Rs2
-                    0.20f to 0.84f, // Ms1
-                    0.80f to 0.84f // Ms2
-                )
-                dots.forEach { (fx, fy) ->
-                    drawCircle(
-                        color = line,
-                        radius = 3.dp.toPx(),
-                        center = Offset(fx * size.width, fy * size.height)
-                    )
-                }
-            }
-
-            // 13 标注（名称 + 当前 C/D 组值）
-            val anchors = listOf(
-                DiagramLabel("N", 1) to (0.34f to 0.03f),
-                DiagramLabel("Rt1", 3) to (0.08f to 0.12f),
-                DiagramLabel("Rt2", 4) to (0.72f to 0.12f),
-                DiagramLabel("H", 0) to (0.02f to 0.29f),
-                DiagramLabel("M", 2) to (0.38f to 0.54f),
-                DiagramLabel("Rb1", 5) to (0.02f to 0.49f),
-                DiagramLabel("Rb2", 14) to (0.74f to 0.49f),
-                DiagramLabel("Hs", 7) to (0.02f to 0.62f),
-                DiagramLabel("Ns", 8) to (0.40f to 0.62f),
-                DiagramLabel("Rs1", 11) to (0.06f to 0.55f),
-                DiagramLabel("Rs2", 12) to (0.66f to 0.55f),
-                DiagramLabel("Ms1", 9) to (0.02f to 0.89f),
-                DiagramLabel("Ms2", 10) to (0.60f to 0.89f)
+            Image(
+                painter = painterResource(R.drawable.pole_diagram),
+                contentDescription = "极耳示意图",
+                modifier = Modifier.fillMaxWidth().height(240.dp),
+                contentScale = ContentScale.Fit
             )
-            anchors.forEach { (label, pos) ->
-                val idx = (group - 1) * 16 + label.slot
-                val v = cdValues["$cdMode|$idx"]
-                val text = "${label.label} ${if (v != null) Ui.trimNum(v) else "—"}"
-                Text(
-                    text,
-                    fontSize = 9.sp,
-                    color = Tokens.AccentDark,
-                    modifier = Modifier.offset(x = w * pos.first, y = h * pos.second)
-                )
-            }
         }
     }
 }
@@ -599,7 +635,7 @@ private fun CdGroupCard(
             GlassPill(backdrop, "▶", onClick = { onGroup(group % 100 + 1) })
             GlassButton(backdrop, "读取", primary = false, enabled = !reading) { onRead() }
         }
-        Column(Modifier.padding(top = 6.dp)) {
+    Column(Modifier.padding(top = 6.dp)) {
             entries.forEach { e ->
                 val k = "$mode|${e.index}"
                 val v = values[k]
@@ -663,7 +699,9 @@ private fun TableCard(
     dirtyLen: androidx.compose.runtime.snapshots.SnapshotStateMap<Int, Double>,
     dirtyParam: androidx.compose.runtime.snapshots.SnapshotStateMap<Int, Double>,
     onRowEdit: (Int) -> Unit,
-    onToggleAll: (Boolean) -> Unit
+    onToggleAll: (Boolean) -> Unit,
+    onEditSegment: () -> Unit,
+    onEditSegField: (Int) -> Unit
 ) {
     val startN = page * 20 + 1
     fun lenIdx(n: Int) = if (n <= 100) 44 + n else 49 + n
@@ -672,9 +710,32 @@ private fun TableCard(
 
     GlassCard(
         backdrop = backdrop,
-        title = "极耳长度 L1~L140",
-        subtitle = "段数 A[255]：${Ui.valueText(segCount, "1~100")} · 已选 $selectedCount/100"
+        title = "极耳间距 L1~L140",
+        subtitle = "已选 $selectedCount/100"
     ) {
+        Column(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+            FieldRow(
+                name = "段数",
+                address = "$tag[255]",
+                valueText = Ui.valueText(values["$tag|255"], "1~100"),
+                unit = "1~100",
+                onClick = { onEditSegField(255) }
+            )
+            FieldRow(
+                name = "起始段数",
+                address = "$tag[418]",
+                valueText = Ui.valueText(values["$tag|418"], "1~100"),
+                unit = "1~100",
+                onClick = { onEditSegField(418) }
+            )
+            FieldRow(
+                name = "总段长修改量",
+                address = "$tag[439]",
+                valueText = Ui.valueText(values["$tag|439"], "mm"),
+                unit = "mm",
+                onClick = { onEditSegField(439) }
+            )
+        }
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -688,7 +749,7 @@ private fun TableCard(
                 "全选本页",
                 fontSize = 11.sp,
                 color = Tokens.TextSecondary,
-                modifier = Modifier.weight(0.34f)
+                modifier = Modifier.weight(0.16f)
             )
             Text(
                 "地址",
@@ -698,25 +759,18 @@ private fun TableCard(
                 textAlign = TextAlign.Center
             )
             Text(
-                "长度 mm",
+                "间距 mm",
                 fontSize = 11.sp,
                 color = Tokens.TextSecondary,
-                modifier = Modifier.weight(0.21f),
+                modifier = Modifier.weight(0.34f),
                 textAlign = TextAlign.End
             )
             Text(
-                "使用参数",
+                "极耳参数",
                 fontSize = 11.sp,
                 color = Tokens.TextSecondary,
-                modifier = Modifier.weight(0.19f),
+                modifier = Modifier.weight(0.30f),
                 textAlign = TextAlign.End
-            )
-            Text(
-                "写",
-                fontSize = 11.sp,
-                color = Tokens.TextSecondary,
-                modifier = Modifier.weight(0.10f),
-                textAlign = TextAlign.Center
             )
         }
         HorizontalDivider(color = Tokens.Divider, modifier = Modifier.padding(vertical = 4.dp))
@@ -724,7 +778,14 @@ private fun TableCard(
             val lenVal = dirtyLen[n] ?: values["$tag|${lenIdx(n)}"]
             val paramVal = dirtyParam[n] ?: values["$tag|${paramIdx(n)}"]
             Row(
-                Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 3.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = { onRowEdit(n) }
+                    ),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Checkbox(
@@ -742,7 +803,7 @@ private fun TableCard(
                     "L$n",
                     fontSize = 12.sp,
                     color = Tokens.TextPrimary,
-                    modifier = Modifier.weight(0.34f)
+                    modifier = Modifier.weight(0.16f)
                 )
                 Text(
                     "A[${lenIdx(n)}]",
@@ -755,19 +816,16 @@ private fun TableCard(
                     Ui.valueText(lenVal, "mm"),
                     fontSize = 12.sp,
                     color = if (dirtyLen.containsKey(n)) Tokens.AccentDark else Tokens.TextPrimary,
-                    modifier = Modifier.weight(0.21f),
+                    modifier = Modifier.weight(0.34f),
                     textAlign = TextAlign.End
                 )
                 Text(
                     Ui.valueText(paramVal, "1~100"),
                     fontSize = 12.sp,
                     color = if (dirtyParam.containsKey(n)) Tokens.AccentDark else Tokens.TextPrimary,
-                    modifier = Modifier.weight(0.19f),
+                    modifier = Modifier.weight(0.30f),
                     textAlign = TextAlign.End
                 )
-                Box(Modifier.weight(0.10f), contentAlignment = Alignment.Center) {
-                    GlassPill(backdrop, "写", selected = false, onClick = { onRowEdit(n) })
-                }
             }
         }
         Row(

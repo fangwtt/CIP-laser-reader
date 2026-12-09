@@ -8,13 +8,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,10 +35,20 @@ import com.kashif_e.backdrop.Backdrop
 /**
  * 设置（内嵌页，底栏保持可见）：
  * 使用者分级（读 A[8]）、激光数量 1~8 chips（改后刷新顶部 chips 并静默重连）、
- * IP/端口/模式/保存/测试连接、关于 v4.7。
+ * IP/端口/模式/保存/测试连接、关于 v4.9。
  */
 @Composable
 fun SettingsPage(appState: AppState, session: CipSession, backdrop: Backdrop) {
+    val logLines = remember { mutableStateListOf<String>() }
+    DisposableEffect(Unit) {
+        val listener = CipSession.LogListener { line ->
+            logLines.add(line)
+            while (logLines.size > 300) logLines.removeAt(0)
+        }
+        session.addLogListener(listener)
+        session.logLines().forEach { logLines.add(it) }
+        onDispose { session.removeLogListener(listener) }
+    }
     val prefs = remember { CipSettings.prefs(appState.context) }
     var userLevel by remember { mutableStateOf<Double?>(null) }
     var readingLevel by remember { mutableStateOf(false) }
@@ -133,6 +146,81 @@ fun SettingsPage(appState: AppState, session: CipSession, backdrop: Backdrop) {
             }
         }
 
+        // 激光名称
+        GlassCard(backdrop = backdrop, title = "激光名称", subtitle = "各激光器的显示名称（其他页面同步显示）") {
+            for (n in 1..appState.laserCount) {
+                var name by remember(n) { mutableStateOf(appState.laserLabel(n)) }
+                Row(
+                    Modifier.fillMaxWidth().padding(top = if (n == 1) 0.dp else 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("激光 $n", fontSize = 12.sp, color = Tokens.TextSecondary,
+                        modifier = Modifier.width(64.dp))
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        singleLine = true,
+                        label = { Text("名称") },
+                        modifier = Modifier.weight(1f)
+                    )
+                    GlassButton(backdrop, "保存", primary = false) {
+                        appState.setLaserName(n, name)
+                        appState.toast("已保存激光 $n 的名称")
+                    }
+                }
+            }
+        }
+
+        // 操作日志
+        GlassCard(backdrop = backdrop, title = "操作日志", subtitle = "读写/连接记录（最近 300 条）") {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .height(170.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                val lines = logLines.takeLast(80).reversed()
+                if (lines.isEmpty()) {
+                    Text("暂无日志", fontSize = 11.sp, color = Tokens.TextMuted)
+                } else {
+                    lines.forEach { line ->
+                        Text(line, fontSize = 10.sp, color = Tokens.TextSecondary)
+                    }
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                GlassButton(backdrop, "导出 TXT", primary = false, modifier = Modifier.weight(1f)) {
+                    val time = java.text.SimpleDateFormat(
+                        "yyyyMMdd_HHmmss", java.util.Locale.US
+                    ).format(java.util.Date())
+                    val ok = Ui.saveToDownloads(
+                        appState.context,
+                        "cip日志_" + time + ".txt",
+                        logLines.joinToString("\n")
+                    )
+                    appState.toast(if (ok) "日志已导出到 Download/DSH-Go" else "导出失败")
+                }
+                GlassButton(backdrop, "导出 CSV", primary = false, modifier = Modifier.weight(1f)) {
+                    val time = java.text.SimpleDateFormat(
+                        "yyyyMMdd_HHmmss", java.util.Locale.US
+                    ).format(java.util.Date())
+                    val csv = StringBuilder("时间,内容\n")
+                    logLines.forEach { line ->
+                        csv.append('"').append(line.replace("\"", "\"\"")).append("\"\n")
+                    }
+                    val ok = Ui.saveToDownloads(
+                        appState.context,
+                        "cip日志_" + time + ".csv",
+                        csv.toString()
+                    )
+                    appState.toast(if (ok) "日志已导出到 Download/DSH-Go" else "导出失败")
+                }
+            }
+        }
+
         // 连接设置
         GlassCard(backdrop = backdrop, title = "连接设置") {
             OutlinedTextField(
@@ -203,7 +291,7 @@ fun SettingsPage(appState: AppState, session: CipSession, backdrop: Backdrop) {
                     )
                 }
                 Text(
-                    "v4.7",
+                    "v4.9",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = Tokens.AccentDark

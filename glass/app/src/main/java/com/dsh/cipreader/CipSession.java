@@ -43,6 +43,10 @@ public final class CipSession {
     }
 
     /** okCount = 成功写入的地址数（单地址为 0/1，两步序列为 0/2）；message = 错误详情。 */
+    public interface LogListener {
+        void onLog(String line);
+    }
+
     public interface WriteCallback {
         void onResult(int okCount, String message);
     }
@@ -54,6 +58,11 @@ public final class CipSession {
     private final Context context;
     private final ExecutorService io;
     private final Handler main;
+    private final java.util.List<String> logs = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private final java.util.Set<LogListener> logListeners =
+            java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<LogListener, Boolean>());
+    private static final java.text.SimpleDateFormat LOG_TIME =
+            new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US);
     private final Map<String, Double> values = new HashMap<>();
     private final Map<String, ValueType> types = new HashMap<>();
     private final List<StatusListener> listeners = new CopyOnWriteArrayList<>();
@@ -109,6 +118,7 @@ public final class CipSession {
             String host = CipSettings.host(context);
             int port = CipSettings.port(context);
             boolean connected = CipSettings.connectedMode(context);
+            log("连接 " + host + ":" + port + (connected ? "（连接型）" : "（标准）"));
             try {
                 closeClient();
                 CipClient c = new CipClient(host, port, 8000, connected);
@@ -122,6 +132,7 @@ public final class CipSession {
             } catch (Throwable e) {
                 closeClient();
                 setStatus(ST_ERROR);
+                log("连接失败：" + friendly(e));
                 if (!silent) {
                     final String text = "连接失败：" + friendly(e);
                     main.post(() -> Ui.toast(context, text));
@@ -133,6 +144,7 @@ public final class CipSession {
     }
 
     public void disconnect() {
+        log("断开");
         setStatus(ST_DISCONNECTED);
         io.execute(this::closeClient);
     }
@@ -178,8 +190,10 @@ public final class CipSession {
                 value = ((Number) chunk.values.get(0)).doubleValue();
                 cache(tag, index, value);
                 types.put(key(tag, index), ValueType.fromTypeCode(chunk.typeCode));
+                log("读 " + tag + "[" + index + "] = " + shortNum(value));
             } catch (Throwable e) {
                 value = null;
+                log("读 " + tag + "[" + index + "] 失败：" + friendly(e));
             }
             postRead(tag, index, cb, value);
         });
@@ -207,8 +221,11 @@ public final class CipSession {
                 for (int i = 0; i < chunk.values.size(); i++) {
                     cache(tag, index + i, ((Number) chunk.values.get(i)).doubleValue());
                 }
+                log("读 " + tag + "[" + index + ".." + (index + chunk.values.size() - 1)
+                        + "] " + chunk.values.size() + " 项");
             } catch (Throwable e) {
                 chunk = null;
+                log("读 " + tag + "[" + index + "] 失败：" + friendly(e));
             }
             postChunk(tag, index, cb, chunk);
         });
@@ -301,6 +318,53 @@ public final class CipSession {
     }
 
     /** 配方两步序列：可关闭写后回读确认（verify=false 时只做写前类型探读）。 */
+    /**
+     * 配方载入/保存（用户定义序列）：
+     * 写 A[9]/A[10]=n（不回读确认）→ 300ms → 写 A[7]=1（不回读）→
+     * 轮询 A[13]：0=处理中，1=载入/保存完成。最多等 5s。
+     */
+    public void recipeSequence(final boolean load, final int n, final WriteCallback cb) {
+        io.execute(() -> {
+            StringBuilder error = new StringBuilder();
+            int ok = 0;
+            CipClient c = ensureConnected();
+            if (c == null) {
+                error.append("尚未连接设备");
+            } else {
+                int reg = load ? 9 : 10;
+                if (!writeOne(c, "A", reg, n, error, false)) {
+                    error.insert(0, "第一步失败已中止：");
+                } else if (!writeOne(c, "A", 7, 1.0d, error, false)) {
+                    error.insert(0, "第二步失败：");
+                } else {
+                    ok = 2;
+                    // 轮询 A[13]：0=处理中，1=完成
+                    long deadline = System.currentTimeMillis() + 5000;
+                    int a13 = -1;
+                    while (System.currentTimeMillis() < deadline) {
+                        try {
+                            Thread.sleep(250);
+                            TagChunk ch = c.readTag("A", 13, 1, ValueType.AUTO);
+                            a13 = ((Number) ch.values.get(0)).intValue();
+                            if (a13 == 1) break;
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    if (a13 != 1) {
+                        error.append("已写入，但 A[13] 未变为 1（当前 ")
+                                .append(a13).append("），可能仍在处理");
+                        ok = 1;
+                    }
+                }
+            }
+            final int n2 = ok;
+            final String msg = error.toString();
+            main.post(() -> {
+                if (cb != null) cb.onResult(n2, msg);
+            });
+        });
+    }
+
     public void writePair(String tag1, int index1, double value1,
                           String tag2, int index2, double value2,
                           final WriteCallback cb, boolean verify) {
@@ -348,22 +412,12 @@ public final class CipSession {
             }
             if (type == null) type = ValueType.REAL;
             c.writeTag(tag, index, type, new double[]{value});
-
-            // 套用（A[7]）不做回读确认；其余参数写入自动回读比对
-            if ("A".equals(tag) && index == 7) {
-                return true;
-            }
-            TagChunk back = c.readTag(tag, index, 1, ValueType.AUTO);
-            double got = ((Number) back.values.get(0)).doubleValue();
-            cache(tag, index, got);
-            if (!closeEnough(type, got, value)) {
-                error.append("写入值不符（写 ").append(shortNum(value))
-                        .append(" / 回读 ").append(shortNum(got)).append("）");
-                return false;
-            }
+            // 用户要求：所有参数写入不回读确认，只写值；套用 A[7] 后由页面自行重读
+            log("写 " + tag + "[" + index + "] = " + shortNum(value) + " 成功");
             return true;
         } catch (Throwable e) {
             error.append(friendly(e));
+            log("写 " + tag + "[" + index + "] 失败：" + friendly(e));
             return false;
         } finally {
             try {
@@ -439,5 +493,32 @@ public final class CipSession {
         if (e == null) return "未知错误";
         String m = e.getMessage();
         return m == null || m.trim().isEmpty() ? e.getClass().getSimpleName() : m;
+    }
+
+    /** 记录一条操作日志（写/读/连接），主线程回调监听者。 */
+    private void log(String line) {
+        final String entry = LOG_TIME.format(new java.util.Date()) + " " + line;
+        logs.add(entry);
+        while (logs.size() > 500) logs.remove(0);
+        main.post(() -> {
+            for (LogListener l : logListeners) {
+                try {
+                    l.onLog(entry);
+                } catch (Throwable ignored) {
+                }
+            }
+        });
+    }
+
+    public void addLogListener(LogListener l) {
+        if (l != null) logListeners.add(l);
+    }
+
+    public void removeLogListener(LogListener l) {
+        logListeners.remove(l);
+    }
+
+    public java.util.List<String> logLines() {
+        return new java.util.ArrayList<>(logs);
     }
 }

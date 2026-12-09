@@ -3,6 +3,7 @@ package com.dsh.cipreader.ui
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.dsh.cipreader.CipSession
 import com.dsh.cipreader.CipSettings
@@ -32,11 +33,22 @@ class AppState(val context: Context, val session: CipSession) {
     var pendingWrites by mutableIntStateOf(0)
         private set
 
+    var refreshTick by mutableIntStateOf(0)
+        private set
+
+    var readRequest by mutableIntStateOf(0)
+        private set
+
+    /** 顶部「读取本页」：所有页面统一入口。 */
+    fun requestRead() {
+        readRequest++
+    }
+
     var intervalSec by mutableIntStateOf(2)
         private set
 
     /** 首页趋势：180 点环形缓冲。 */
-    val samples = ArrayList<Sample>(200)
+    val samples = androidx.compose.runtime.mutableStateListOf<Sample>()
     private var sampleCount = 0
 
     init {
@@ -51,9 +63,20 @@ class AppState(val context: Context, val session: CipSession) {
         page = p
     }
 
+    /** 激光器显示名称：优先自定义名，否则 L1..L8。 */
+    fun laserLabel(n: Int): String {
+        val name = CipSettings.prefs(context).getString("laser_name_$n", null)
+        return if (name.isNullOrBlank()) "L$n" else name
+    }
+
+    fun setLaserName(n: Int, name: String) {
+        CipSettings.prefs(context).edit().putString("laser_name_$n", name.trim()).apply()
+    }
+
     fun selectLaser(n: Int) {
         session.setLaser(n)
         laser = session.laser()
+        readRequest++
     }
 
     /** 设置页改激光数量：静默重连。 */
@@ -85,16 +108,24 @@ class AppState(val context: Context, val session: CipSession) {
         session.disconnect()
     }
 
-    /** 套用 A[7]=1（不回读）。 */
+    /** 套用 A[7]=1（不回读）；写后读 A[6]：0=参数正确，1=有参数不正确。 */
     fun apply(onDone: (Boolean, String) -> Unit = { _, _ -> }) {
         pendingWrites++
         session.write("A", 7, 1.0) { ok, msg ->
             pendingWrites--
             if (ok > 0) {
-                Ui.toast(context, "已套用 A[7]=1")
-                onDone(true, "")
+                session.readValue("A", 6) { t, i, v ->
+                    refreshTick++
+                    if (v == null || v == 0.0) {
+                        toast("参数已套用（A[6]=0，参数正确），已重新读取当前页")
+                        onDone(true, "")
+                    } else {
+                        toast("参数已写入，但 A[6]=1：存在不正确的参数，请检查")
+                        onDone(false, "A[6]=1 参数不正确")
+                    }
+                }
             } else {
-                Ui.toast(context, "套用失败：" + msg)
+                toast("套用失败：" + msg)
                 onDone(false, msg)
             }
         }
@@ -111,7 +142,14 @@ class AppState(val context: Context, val session: CipSession) {
 
     fun statusText(): String = session.statusText()
 
+    /** 页面内流水通知（替代系统 Toast）。 */
+    var notice by mutableStateOf("")
+
+    fun clearNotice() {
+        notice = ""
+    }
+
     fun toast(msg: String) {
-        Ui.toast(context, msg)
+        notice = msg
     }
 }

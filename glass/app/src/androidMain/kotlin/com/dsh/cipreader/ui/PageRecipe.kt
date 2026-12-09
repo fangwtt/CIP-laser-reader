@@ -44,16 +44,16 @@ fun RecipePage(appState: AppState, session: CipSession, backdrop: Backdrop) {
         lastResult = ""
         val (firstIndex, label) =
             if (load) 9 to "载入" else 10 to "保存"
-        // 写 A[first]=n → 300ms → 写 A[7]=1；第一步失败自动中止
-        session.writePair("A", firstIndex, recipe.toDouble(), "A", 7, 1.0) { ok, msg ->
+        // 写 A[9]/A[10]=n → 300ms → 写 A[7]=1 → 轮询 A[13]=1 完成
+        session.recipeSequence(load, recipe) { ok, msg ->
             busy = false
             if (ok == 2) {
                 lastOk = true
-                lastResult = "配方 $recipe $label 成功（已自动套用）"
+                lastResult = "配方 $recipe $label 成功（A[13]=1，已完成）"
                 appState.toast(lastResult)
             } else {
                 lastOk = false
-                lastResult = "配方 $recipe $label 失败：$msg"
+                lastResult = "配方 $recipe $label：$msg"
                 appState.toast(lastResult)
             }
         }
@@ -125,17 +125,6 @@ fun RecipePage(appState: AppState, session: CipSession, backdrop: Backdrop) {
                     modifier = Modifier.weight(1f),
                     enabled = !busy
                 ) { runPair(false) }
-            }
-            Row(
-                Modifier.fillMaxWidth().padding(top = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                GlassButton(
-                    backdrop,
-                    "套用 A[7]=1",
-                    modifier = Modifier.weight(1f),
-                    enabled = !busy && appState.pendingWrites == 0
-                ) { appState.apply() }
             }
             if (lastResult.isNotEmpty()) {
                 Text(

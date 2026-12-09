@@ -3,6 +3,7 @@ package com.dsh.cipreader.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -10,7 +11,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -172,38 +177,36 @@ fun GlassButton(
     modifier: Modifier = Modifier,
     primary: Boolean = true,
     enabled: Boolean = true,
+    fill: Color? = null,
     onClick: () -> Unit
 ) {
-    val clickableModifier = modifier
-        .heightIn(min = 36.dp)
-        .clickable(
-            interactionSource = remember { MutableInteractionSource() },
-            indication = null,
-            enabled = enabled,
-            onClick = onClick
-        )
-    GlassSurface(
-        backdrop = backdrop,
-        modifier = clickableModifier,
-        shape = RoundedCornerShape(14.dp),
-        fill = if (primary) Tokens.Accent.copy(alpha = if (enabled) 0.92f else 0.45f)
-        else Tokens.GlassFillLight.copy(alpha = if (enabled) 0.9f else 0.5f),
-        blurPx = 6f,
-        highlight = Highlight.Default.copy(width = 1.dp, alpha = 0.8f),
-        shadow = Shadow(radius = 10.dp, color = Color(0xFF0A1E3C).copy(alpha = 0.12f))
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val base = fill ?: if (primary) Tokens.Accent.copy(alpha = if (enabled) 0.95f else 0.45f)
+    else Tokens.GlassFillLight.copy(alpha = if (enabled) 0.95f else 0.5f)
+    Box(
+        modifier
+            .heightIn(min = 40.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(base.copy(alpha = if (pressed) base.alpha * 0.82f else base.alpha))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
     ) {
-        Box(
-            Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (primary) Color.White
-                else if (enabled) Tokens.TextPrimary else Tokens.TextMuted
-            )
-        }
+        Text(
+            text,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            color = if (fill != null || primary) Color.White
+            else if (enabled) Tokens.TextPrimary else Tokens.TextMuted,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+        )
     }
 }
 

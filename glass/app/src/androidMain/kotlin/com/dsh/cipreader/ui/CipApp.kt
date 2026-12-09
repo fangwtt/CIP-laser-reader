@@ -1,12 +1,14 @@
 package com.dsh.cipreader.ui
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -46,6 +48,24 @@ fun CipApp() {
     // 打开软件自动连接（失败只变胶囊）
     LaunchedEffect(Unit) {
         session.connect(true)
+    }
+
+    LaunchedEffect(appState.notice) {
+        if (appState.notice.isNotEmpty()) {
+            delay(3500)
+            appState.clearNotice()
+        }
+    }
+
+    // 套用 A[7] 后：首页立即补采一次
+    LaunchedEffect(appState.refreshTick) {
+        if (appState.refreshTick > 0 && appState.status == CipSession.ST_CONNECTED) {
+            val tag = session.tagA()
+            val (p, f, s) = session.awaitSample(tag)
+            if (p != null || f != null || s != null) {
+                appState.addSample(p, f, if (s != null) s / 1000.0 * 60.0 else null)
+            }
+        }
     }
 
     // 全局采集循环（首页趋势数据源；未连接时暂停）
@@ -127,13 +147,25 @@ private fun TopBar(appState: AppState, session: CipSession, backdrop: com.kashif
                 textColor = appState.statusColor(),
                 dot = appState.statusColor()
             )
-            Text(
-                "CIP激光通讯",
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = Tokens.TextPrimary,
-                modifier = Modifier.weight(1f)
-            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "CIP激光通讯",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Tokens.TextPrimary,
+                    maxLines = 1
+                )
+                if (appState.notice.isNotEmpty()) {
+                    Text(
+                        appState.notice,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Tokens.AccentDark,
+                        maxLines = 1,
+                        modifier = Modifier.basicMarquee(iterations = 2)
+                    )
+                }
+            }
             if (appState.status == CipSession.ST_CONNECTED) {
                 GlassButton(backdrop, "断开", primary = false) {
                     appState.disconnect()
@@ -145,8 +177,19 @@ private fun TopBar(appState: AppState, session: CipSession, backdrop: com.kashif
             }
             GlassButton(
                 backdrop,
+                "读取本页",
+                modifier = Modifier.height(44.dp),
+                primary = false,
+                enabled = appState.status == CipSession.ST_CONNECTED
+            ) {
+                appState.requestRead()
+            }
+            GlassButton(
+                backdrop,
                 "套用",
-                enabled = appState.pendingWrites == 0
+                modifier = Modifier.height(44.dp),
+                enabled = appState.pendingWrites == 0,
+                fill = Color(0xFFFFB35C)
             ) {
                 appState.apply()
             }
@@ -163,7 +206,7 @@ private fun TopBar(appState: AppState, session: CipSession, backdrop: com.kashif
             for (n in 1..appState.laserCount) {
                 GlassPill(
                     backdrop = backdrop,
-                    text = "L$n",
+                    text = appState.laserLabel(n),
                     selected = n == appState.laser,
                     onClick = { appState.selectLaser(n) }
                 )

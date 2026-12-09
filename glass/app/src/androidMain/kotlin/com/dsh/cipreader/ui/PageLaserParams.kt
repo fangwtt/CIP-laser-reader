@@ -1,5 +1,8 @@
 package com.dsh.cipreader.ui
 
+import com.dsh.cipreader.R
+import androidx.compose.foundation.Image
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +22,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -34,41 +39,47 @@ data class GroupDef(val title: String, val fields: List<FieldDef>, val wide: Boo
 
 private val PARAM_GROUPS = listOf(
     GroupDef(
-        "极耳顶部",
+        "极耳顶部切割(A)",
         listOf(
             FieldDef("极耳顶部功率", 444, "%"),
             FieldDef("极耳顶部频率", 445, "kHz")
         )
     ),
     GroupDef(
-        "定位孔",
+        "箔材切割(B)",
         listOf(
-            FieldDef("定位孔功率", 409, "%"),
-            FieldDef("定位孔频率", 410, "kHz")
+            FieldDef("箔材功率", 1, "%"),
+            FieldDef("箔材频率", 267, "kHz")
         )
     ),
     GroupDef(
-        "极耳B",
+        "削薄切割(C)",
         listOf(
-            FieldDef("薄材功率", 1, "%"),
-            FieldDef("薄材频率", 267, "kHz"),
             FieldDef("削薄高度", 423, "mm"),
             FieldDef("削薄功率", 424, "%"),
             FieldDef("削薄频率", 425, "kHz")
         )
     ),
     GroupDef(
-        "基材D",
+        "基材切割(D)",
         listOf(
+            FieldDef("基材高度", 278, "mm"),
             FieldDef("基材功率", 280, "%"),
             FieldDef("基材频率", 405, "kHz")
         )
     ),
     GroupDef(
-        "直线E",
+        "直线切割(E)",
         listOf(
             FieldDef("直线功率", 446, "%"),
             FieldDef("直线频率", 447, "kHz")
+        )
+    ),
+    GroupDef(
+        "定位孔切割参数",
+        listOf(
+            FieldDef("定位孔功率", 409, "%"),
+            FieldDef("定位孔频率", 410, "kHz")
         )
     ),
     GroupDef(
@@ -146,6 +157,14 @@ fun LaserParamsPage(appState: AppState, session: CipSession, backdrop: Backdrop)
         readAll()
     }
 
+    LaunchedEffect(appState.refreshTick) {
+        if (appState.refreshTick > 0) readAll()
+    }
+
+    LaunchedEffect(appState.readRequest) {
+        if (appState.readRequest > 0) readAll()
+    }
+
     Column(
         Modifier
             .fillMaxWidth()
@@ -153,24 +172,15 @@ fun LaserParamsPage(appState: AppState, session: CipSession, backdrop: Backdrop)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // 操作条
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            GlassButton(backdrop, "读取本页", primary = false, enabled = !reading && !writing) {
-                readAll()
-            }
-            GlassButton(
-                backdrop,
-                "写入本页",
-                enabled = !reading && !writing && dirty.isNotEmpty()
-            ) { writeDirty() }
-            GlassButton(
-                backdrop,
-                "套用",
-                enabled = appState.pendingWrites == 0
-            ) { appState.apply() }
+
+        // 切割示意图
+        GlassCard(backdrop = backdrop, title = "切割示意图", subtitle = "A/B/C/D/E 切割段") {
+            Image(
+                painter = painterResource(R.drawable.laser_diagram),
+                contentDescription = "切割示意图",
+                modifier = Modifier.fillMaxWidth().height(220.dp),
+                contentScale = ContentScale.Fit
+            )
         }
 
         // 两列玻璃分组卡 + 单列卡
