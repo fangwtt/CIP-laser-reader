@@ -54,6 +54,14 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-arm64
 | `DESIGN-*.md` | 页面逻辑与 UI 设计文档 |
 | `tools/` | 模拟器与协议探测工具 |
 
+## 界面示例
+
+![首页](/docs/images/app-1.jpg)
+![激光参数](/docs/images/app-2.jpg)
+![极耳极片](/docs/images/app-3.jpg)
+![配方](/docs/images/app-4.jpg)
+![设置](/docs/images/app-5.jpg)
+
 ## 同步
 
 手机端与电脑端用 Git 同步（本仓库）。改完代码 commit 后我会直接 push；

@@ -8,10 +8,11 @@ plugins {
 kotlin {
     androidTarget()
 
-    // iOS 目标预留（后续再加，源码在 iosMain 时补回 skiaMain）：
-    // iosArm64()
-    // iosSimulatorArm64()
-    // iosX64()
+    // iOS 目标（Skia 实现位于 src/skiaMain，与上游 KMPLiquidGlass 同构）。
+    // 本机为 Linux，iOS 目标由 macOS CI（linkReleaseFrameworkIosArm64）验证。
+    iosArm64()
+    iosSimulatorArm64()
+    iosX64()
 
     jvmToolchain(21)
 
@@ -35,6 +36,21 @@ kotlin {
             dependencies {
                 implementation(libs.androidx.annotation)
             }
+        }
+
+        // Skia 平台（iOS / Desktop）共用的 expect 实现：org.jetbrains.skia 后端。
+        // 源码从上游 KMPLiquidGlass（Apache-2.0）skiaMain 移植，适配 Compose 1.8.2。
+        val skiaMain by creating {
+            dependsOn(commonMain)
+        }
+        val iosArm64Main by getting {
+            dependsOn(skiaMain)
+        }
+        val iosSimulatorArm64Main by getting {
+            dependsOn(skiaMain)
+        }
+        val iosX64Main by getting {
+            dependsOn(skiaMain)
         }
     }
 }
