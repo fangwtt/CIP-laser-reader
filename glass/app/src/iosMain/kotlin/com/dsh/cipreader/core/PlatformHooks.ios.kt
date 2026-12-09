@@ -1,0 +1,90 @@
+package com.dsh.cipreader.core
+
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.readBytes
+import kotlinx.coroutines.CloseableCoroutineDispatcher
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ObsoleteCoroutinesApi
+import kotlinx.coroutines.newSingleThreadContext
+import platform.Foundation.NSBundle
+import platform.Foundation.NSData
+import platform.Foundation.NSDate
+import platform.Foundation.NSDateFormatter
+import platform.Foundation.NSNumber
+import platform.Foundation.NSRecursiveLock
+import platform.Foundation.NSUserDefaults
+
+/**
+ * iOS actual 挂钩：
+ * - 设置存 NSUserDefaults（键名与 Android SharedPreferences 一致）；
+ * - catalog.json 从 Bundle 资源读取（Xcode 工程需把 glass/app/src/main/assets/catalog.json
+ *   加入 Bundle Resources，见 iosApp 工程说明）；
+ * - io dispatcher 用 kotlinx-coroutines 原生单线程 context；
+ * - 锁用 NSRecursiveLock；日志/文件名时间戳用 NSDateFormatter；
+ * - MediaStore 导出在 iOS 未实现（返回 false，UI 提示「导出失败」）。
+ */
+
+private fun defaults(): NSUserDefaults = NSUserDefaults.standardUserDefaults
+
+internal actual fun settingsGetString(key: String, default: String?): String? =
+    defaults().stringForKey(key) ?: default
+
+internal actual fun settingsPutString(key: String, value: String) {
+    defaults().setObject(value, forKey = key)
+}
+
+internal actual fun settingsGetInt(key: String, default: Int): Int {
+    val o = defaults().objectForKey(key)
+    return if (o is NSNumber) o.intValue else default
+}
+
+internal actual fun settingsPutInt(key: String, value: Int) {
+    defaults().setInteger(value.toLong(), forKey = key)
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun NSData.toByteArray(): ByteArray {
+    val size = length.toInt()
+    if (size <= 0) return ByteArray(0)
+    val ptr = bytes ?: return ByteArray(0)
+    return ptr.readBytes(size)
+}
+
+/** catalog.json 需作为 Bundle 资源打进 App（文件名 catalog.json）。 */
+internal actual fun readCatalogAsset(): String? {
+    val path = NSBundle.mainBundle.pathForResource("catalog", ofType = "json") ?: return null
+    val data = NSData.dataWithContentsOfFile(path) ?: return null
+    return data.toByteArray().decodeToString()
+}
+
+@OptIn(ObsoleteCoroutinesApi::class)
+internal actual fun createCipIoDispatcher(): CoroutineDispatcher =
+    newSingleThreadContext("cip-io")
+
+internal actual fun closeCipIoDispatcher(dispatcher: CoroutineDispatcher) {
+    (dispatcher as? CloseableCoroutineDispatcher)?.close()
+}
+
+/** iOS actual：全局递归锁（临界区只有短小的 map 操作，全局串行无副作用）。 */
+private val sharedLock = NSRecursiveLock()
+
+internal actual fun <T> cipLock(lock: Any, block: () -> T): T {
+    sharedLock.lock()
+    try {
+        return block()
+    } finally {
+        sharedLock.unlock()
+    }
+}
+
+private fun formatDate(pattern: String): String {
+    val fmt = NSDateFormatter()
+    fmt.dateFormat = pattern
+    return fmt.stringFromDate(NSDate())
+}
+
+actual fun fileTimestamp(): String = formatDate("yyyyMMdd_HHmmss")
+
+actual fun logTime(): String = formatDate("HH:mm:ss")
+
+actual fun saveToDownloads(fileName: String, content: String): Boolean = false

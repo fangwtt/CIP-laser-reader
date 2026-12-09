@@ -27,10 +27,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.dsh.cipreader.CipSession
-import com.dsh.cipreader.Ui
+import com.dsh.cipreader.core.CipSession
+import com.dsh.cipreader.core.Num
+import com.dsh.cipreader.core.Ui
 import com.kashif_e.backdrop.Backdrop
+import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.roundToLong
 
 @Composable
 fun HomePage(appState: AppState, session: CipSession, backdrop: Backdrop) {
@@ -255,8 +258,10 @@ private fun TrendCanvas(
             val v = vMin + (vMax - vMin) * g / ticks
             val y = yOf(v)
             drawLine(gridColor, Offset(padLeft, y), Offset(padLeft + chartW, y), 1.dp.toPx())
-            val label = if (v >= 1000) String.format("%.0f", v)
-            else if (v >= 100) String.format("%.0f", v) else String.format("%.1f", v)
+            val label = if (v >= 100.0) {
+                // 原 String.format("%.0f") 语义
+                if (abs(v) < 1e12) v.roundToLong().toString() else Num.fmt(v, 0)
+            } else Num.fmt(v, 1)
             val measured = textMeasurer.measure(label, axisStyle)
             drawText(
                 textMeasurer,
@@ -322,5 +327,5 @@ private fun TrendCanvas(
 private fun mmssLabel(deltaSec: Int): String {
     val m = deltaSec / 60
     val s = deltaSec % 60
-    return if (deltaSec == 0) "0:00" else "-$m:%02d".format(s)
+    return if (deltaSec == 0) "0:00" else "-$m:${s.toString().padStart(2, '0')}"
 }

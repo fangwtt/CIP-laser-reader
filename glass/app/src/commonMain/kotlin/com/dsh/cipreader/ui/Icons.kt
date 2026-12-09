@@ -9,6 +9,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** 手绘 5 个底部页签图标（避免额外依赖）。 */
 object AppIcons {
@@ -89,9 +92,9 @@ object AppIcons {
             circle(12f, 12f, 7.6f)
             val angles = listOf(0, 45, 90, 135, 180, 225, 270, 315)
             for (a in angles) {
-                val rad = Math.toRadians(a.toDouble())
-                val cos = kotlin.math.cos(rad).toFloat()
-                val sin = kotlin.math.sin(rad).toFloat()
+                val rad = a * PI / 180.0
+                val cos = cos(rad).toFloat()
+                val sin = sin(rad).toFloat()
                 moveTo(12f + cos * 8.9f, 12f + sin * 8.9f)
                 lineTo(12f + cos * 11.2f, 12f + sin * 11.2f)
             }

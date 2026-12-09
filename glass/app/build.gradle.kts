@@ -1,51 +1,62 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.compose.multiplatform)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 kotlin {
+    // Kotlin 2.2.21：默认层级模板不再自动应用，显式开启以生成 iosMain 等中间源集
+    applyDefaultHierarchyTemplate()
+
     androidTarget()
 
-    // iOS 目标预留（后续再加，源码结构 src/iosMain 已预留）：
-    // listOf(iosArm64(), iosSimulatorArm64(), iosX64()).forEach { iosTarget ->
-    //     iosTarget.binaries.framework {
-    //         baseName = "CipReader"
-    //         isStatic = true
-    //     }
-    // }
+    // iOS 目标：本机为 Linux 无法编译（K/N 将 iOS 目标限定在 macOS host），
+    // 由 GitHub Actions（macos-15）执行 :app:linkReleaseFrameworkIosArm64 验证。
+    listOf(
+        iosArm64(),
+        iosSimulatorArm64(),
+        iosX64()
+    ).forEach { iosTarget ->
+        iosTarget.binaries.framework {
+            baseName = "CipReader"
+            isStatic = true
+        }
+    }
 
     jvmToolchain(21)
+
+    compilerOptions {
+        freeCompilerArgs.addAll(
+            "-Xexpect-actual-classes"
+        )
+    }
 
     sourceSets {
         val commonMain by getting {
             dependencies {
                 implementation(compose.runtime)
+                implementation(compose.foundation)
+                implementation(compose.ui)
+                implementation(compose.material3)
+                implementation(project(":backdrop"))
+                implementation(libs.kotlinx.coroutines.core)
+                implementation(libs.kotlinx.serialization.json)
             }
         }
         val androidMain by getting {
             dependencies {
-                implementation(project(":backdrop"))
-                implementation(compose.foundation)
-                implementation(compose.ui)
-                implementation(compose.material3)
                 implementation(libs.androidx.activity.compose)
                 implementation(libs.androidx.core.ktx)
                 implementation(libs.kotlinx.coroutines.android)
             }
         }
-        // iosMain 预留：
-        // val iosMain by getting {
-        //     dependencies {
-        //         implementation(compose.runtime)
-        //         implementation(compose.foundation)
-        //         implementation(compose.material3)
-        //         implementation(project(":backdrop"))
-        //     }
-        // }
+        val iosMain by getting {
+            dependencies {
+                // 共享 UI/数据层/协议层全部在 commonMain；iOS 仅补平台 actual
+            }
+        }
     }
 }
 

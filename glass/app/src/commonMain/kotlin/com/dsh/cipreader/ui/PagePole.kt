@@ -21,8 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import com.dsh.cipreader.R
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
@@ -47,10 +45,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.dsh.cipreader.Catalog
-import com.dsh.cipreader.CatalogEntry
-import com.dsh.cipreader.CipSession
-import com.dsh.cipreader.Ui
+import com.dsh.cipreader.core.Catalog
+import com.dsh.cipreader.core.CatalogEntry
+import com.dsh.cipreader.core.CipSession
+import com.dsh.cipreader.core.Ui
 import com.kashif_e.backdrop.Backdrop
 
 /** 示意图 13 标注：标签 → C 参数组槽位。 */
@@ -75,7 +73,7 @@ private val DIAGRAM_LABELS = listOf(
 @Composable
 fun PolePage(appState: AppState, session: CipSession, backdrop: Backdrop) {
     val tag = session.tagA()
-    val catalog = remember { Catalog.get(appState.context) }
+    val catalog = remember { Catalog.get() }
 
     // C/D 组
     var cdMode by remember { mutableStateOf("C") }
@@ -596,12 +594,14 @@ private fun TabDiagramCard(
                 .padding(top = 6.dp)
                 .height(240.dp)
         ) {
-            Image(
-                painter = painterResource(R.drawable.pole_diagram),
-                contentDescription = "极耳示意图",
-                modifier = Modifier.fillMaxWidth().height(240.dp),
-                contentScale = ContentScale.Fit
-            )
+            poleDiagramPainter()?.let { painter ->
+                Image(
+                    painter = painter,
+                    contentDescription = "极耳示意图",
+                    modifier = Modifier.fillMaxWidth().height(240.dp),
+                    contentScale = ContentScale.Fit
+                )
+            }
         }
     }
 }

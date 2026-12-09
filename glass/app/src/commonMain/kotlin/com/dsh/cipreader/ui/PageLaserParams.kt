@@ -1,6 +1,5 @@
 package com.dsh.cipreader.ui
 
-import com.dsh.cipreader.R
 import androidx.compose.foundation.Image
 
 import androidx.compose.foundation.layout.Arrangement
@@ -22,14 +21,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.dsh.cipreader.CipSession
-import com.dsh.cipreader.Ui
+import com.dsh.cipreader.core.CipSession
+import com.dsh.cipreader.core.Ui
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.effects.lens
 
@@ -175,12 +173,14 @@ fun LaserParamsPage(appState: AppState, session: CipSession, backdrop: Backdrop)
 
         // 切割示意图
         GlassCard(backdrop = backdrop, title = "切割示意图", subtitle = "A/B/C/D/E 切割段") {
-            Image(
-                painter = painterResource(R.drawable.laser_diagram),
-                contentDescription = "切割示意图",
-                modifier = Modifier.fillMaxWidth().height(220.dp),
-                contentScale = ContentScale.Fit
-            )
+            laserDiagramPainter()?.let { painter ->
+                Image(
+                    painter = painter,
+                    contentDescription = "切割示意图",
+                    modifier = Modifier.fillMaxWidth().height(220.dp),
+                    contentScale = ContentScale.Fit
+                )
+            }
         }
 
         // 两列玻璃分组卡 + 单列卡

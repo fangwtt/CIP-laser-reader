@@ -21,16 +21,20 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.dsh.cipreader.CipSession
-import com.dsh.cipreader.CipSettings
-import com.dsh.cipreader.Ui
+import com.dsh.cipreader.core.CipSession
+import com.dsh.cipreader.core.CipSettings
+import com.dsh.cipreader.core.fileTimestamp
+import com.dsh.cipreader.core.saveToDownloads
 import com.kashif_e.backdrop.Backdrop
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * 设置（内嵌页，底栏保持可见）：
@@ -49,13 +53,13 @@ fun SettingsPage(appState: AppState, session: CipSession, backdrop: Backdrop) {
         session.logLines().forEach { logLines.add(it) }
         onDispose { session.removeLogListener(listener) }
     }
-    val prefs = remember { CipSettings.prefs(appState.context) }
+    val prefsScope = rememberCoroutineScope()
     var userLevel by remember { mutableStateOf<Double?>(null) }
     var readingLevel by remember { mutableStateOf(false) }
 
-    var ip by remember { mutableStateOf(CipSettings.host(appState.context)) }
-    var port by remember { mutableStateOf(CipSettings.prefs(appState.context).getString("port", "44818")!!) }
-    var mode by remember { mutableIntStateOf(CipSettings.prefs(appState.context).getInt("mode", 0)) }
+    var ip by remember { mutableStateOf(CipSettings.host()) }
+    var port by remember { mutableStateOf(CipSettings.portText()) }
+    var mode by remember { mutableIntStateOf(CipSettings.modeInt()) }
     var testing by remember { mutableStateOf(false) }
 
     fun readLevel() {
@@ -77,7 +81,7 @@ fun SettingsPage(appState: AppState, session: CipSession, backdrop: Backdrop) {
             appState.toast("端口无效（1~65535）")
             return
         }
-        CipSettings.save(appState.context, ip.trim(), p, mode == 1)
+        CipSettings.save(ip.trim(), p, mode == 1)
         appState.toast("已保存连接设置")
         session.disconnect()
         session.connect(true)
@@ -88,9 +92,10 @@ fun SettingsPage(appState: AppState, session: CipSession, backdrop: Backdrop) {
         testing = true
         session.connect(false)
         // 状态由胶囊反馈；短暂延时后复位 busy
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+        prefsScope.launch {
+            delay(4000)
             testing = false
-        }, 4000)
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -193,27 +198,19 @@ fun SettingsPage(appState: AppState, session: CipSession, backdrop: Backdrop) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 GlassButton(backdrop, "导出 TXT", primary = false, modifier = Modifier.weight(1f)) {
-                    val time = java.text.SimpleDateFormat(
-                        "yyyyMMdd_HHmmss", java.util.Locale.US
-                    ).format(java.util.Date())
-                    val ok = Ui.saveToDownloads(
-                        appState.context,
-                        "cip日志_" + time + ".txt",
+                    val ok = saveToDownloads(
+                        "cip日志_" + fileTimestamp() + ".txt",
                         logLines.joinToString("\n")
                     )
                     appState.toast(if (ok) "日志已导出到 Download/DSH-Go" else "导出失败")
                 }
                 GlassButton(backdrop, "导出 CSV", primary = false, modifier = Modifier.weight(1f)) {
-                    val time = java.text.SimpleDateFormat(
-                        "yyyyMMdd_HHmmss", java.util.Locale.US
-                    ).format(java.util.Date())
                     val csv = StringBuilder("时间,内容\n")
                     logLines.forEach { line ->
                         csv.append('"').append(line.replace("\"", "\"\"")).append("\"\n")
                     }
-                    val ok = Ui.saveToDownloads(
-                        appState.context,
-                        "cip日志_" + time + ".csv",
+                    val ok = saveToDownloads(
+                        "cip日志_" + fileTimestamp() + ".csv",
                         csv.toString()
                     )
                     appState.toast(if (ok) "日志已导出到 Download/DSH-Go" else "导出失败")

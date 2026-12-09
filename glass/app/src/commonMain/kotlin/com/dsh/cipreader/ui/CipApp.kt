@@ -24,12 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.dsh.cipreader.CipSession
-import com.dsh.cipreader.Ui
+import com.dsh.cipreader.core.CipSession
 import com.kashif_e.backdrop.drawBackdrop
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -38,9 +36,8 @@ import kotlin.coroutines.resume
 
 @Composable
 fun CipApp() {
-    val context = LocalContext.current
-    val session = remember { CipSession(context) }
-    val appState = remember { AppState(context, session) }
+    val session = remember { CipSession() }
+    val appState = remember { AppState(session) }
     DisposableEffect(Unit) {
         onDispose { session.shutdown() }
     }

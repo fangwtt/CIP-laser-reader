@@ -6,6 +6,9 @@ plugins {
 }
 
 kotlin {
+    // Kotlin 2.2.21：默认层级模板不再自动应用，显式开启
+    applyDefaultHierarchyTemplate()
+
     androidTarget()
 
     // iOS 目标（Skia 实现位于 src/skiaMain，与上游 KMPLiquidGlass 同构）。

@@ -22,7 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.dsh.cipreader.CipSession
+import com.dsh.cipreader.core.CipSession
 import com.kashif_e.backdrop.Backdrop
 
 /**

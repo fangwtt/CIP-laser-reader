@@ -1,22 +1,21 @@
 package com.dsh.cipreader.ui
 
-import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.dsh.cipreader.CipSession
-import com.dsh.cipreader.CipSettings
-import com.dsh.cipreader.Ui
+import com.dsh.cipreader.core.CipSession
+import com.dsh.cipreader.core.CipSettings
 
 /** 首页采集样本（功率% / 频率kHz / 速度 m/min / 累计秒）。 */
 class Sample(val power: Double?, val freq: Double?, val speedMmin: Double?, val tSec: Int)
 
 /**
  * 全局应用状态：连接、页签、激光、采集缓冲、写队列计数。
- * 数据读写一律经 CipSession（单地址串行、写后 300ms、写前探读、回读比对）。
+ * 数据读写一律经 CipSession（单地址串行、写后 300ms、写前探读、写后不回读）。
+ * A[6] 判定在这里：套用 A[7]=1（不回读）后读 A[6]，0=参数正确，1=有参数不正确。
  */
-class AppState(val context: Context, val session: CipSession) {
+class AppState(val session: CipSession) {
 
     var status by mutableIntStateOf(CipSession.ST_DISCONNECTED)
         private set
@@ -53,10 +52,10 @@ class AppState(val context: Context, val session: CipSession) {
 
     init {
         session.addStatusListener { s -> status = s }
+        session.toastHook = { msg -> notice = msg }
         laserCount = session.laserCount()
         laser = session.laser()
-        intervalSec = CipSettings.prefs(context)
-            .getInt("sample_interval", 2).coerceIn(1, 10)
+        intervalSec = CipSettings.sampleInterval().coerceIn(1, 10)
     }
 
     fun selectPage(p: Int) {
@@ -65,12 +64,12 @@ class AppState(val context: Context, val session: CipSession) {
 
     /** 激光器显示名称：优先自定义名，否则 L1..L8。 */
     fun laserLabel(n: Int): String {
-        val name = CipSettings.prefs(context).getString("laser_name_$n", null)
+        val name = CipSettings.laserName(n)
         return if (name.isNullOrBlank()) "L$n" else name
     }
 
     fun setLaserName(n: Int, name: String) {
-        CipSettings.prefs(context).edit().putString("laser_name_$n", name.trim()).apply()
+        CipSettings.setLaserName(n, name.trim())
     }
 
     fun selectLaser(n: Int) {
@@ -82,7 +81,7 @@ class AppState(val context: Context, val session: CipSession) {
     /** 设置页改激光数量：静默重连。 */
     fun updateLaserCount(n: Int) {
         val v = n.coerceIn(1, 8)
-        CipSettings.prefs(context).edit().putInt("laser_count", v).apply()
+        CipSettings.setLaserCount(v)
         laserCount = session.laserCount()
         laser = session.laser()
         session.disconnect()
@@ -91,7 +90,7 @@ class AppState(val context: Context, val session: CipSession) {
 
     fun setInterval(n: Int) {
         intervalSec = n.coerceIn(1, 10)
-        CipSettings.prefs(context).edit().putInt("sample_interval", intervalSec).apply()
+        CipSettings.setSampleInterval(intervalSec)
     }
 
     fun addSample(power: Double?, freq: Double?, speedMmin: Double?) {
@@ -114,7 +113,7 @@ class AppState(val context: Context, val session: CipSession) {
         session.write("A", 7, 1.0) { ok, msg ->
             pendingWrites--
             if (ok > 0) {
-                session.readValue("A", 6) { t, i, v ->
+                session.readValue("A", 6) { _, _, v ->
                     refreshTick++
                     if (v == null || v == 0.0) {
                         toast("参数已套用（A[6]=0，参数正确），已重新读取当前页")
