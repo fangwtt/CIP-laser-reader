@@ -1,7 +1,10 @@
 package com.dsh.cipreader.core
 
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.readBytes
+import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.CloseableCoroutineDispatcher
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ObsoleteCoroutinesApi
@@ -13,6 +16,11 @@ import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSNumber
 import platform.Foundation.NSRecursiveLock
 import platform.Foundation.NSUserDefaults
+import platform.posix.fclose
+import platform.posix.fopen
+import platform.posix.fread
+import platform.posix.fseek
+import platform.posix.ftell
 
 /**
  * iOS actual 挂钩：

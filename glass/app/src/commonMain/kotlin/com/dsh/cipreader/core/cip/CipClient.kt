@@ -1,7 +1,5 @@
 package com.dsh.cipreader.core.cip
 
-import kotlin.text.Charsets
-
 import kotlin.math.abs
 import kotlin.math.floor
 
@@ -557,7 +555,7 @@ class CipClient(
         if (base.isEmpty()) {
             throw CipException("标签名不能为空")
         }
-        val name = base.toByteArray(Charsets.UTF_8)
+        val name = base.encodeToByteArray()
         if (name.size > 255) {
             throw CipException("标签名过长（最多 255 字节）")
         }
