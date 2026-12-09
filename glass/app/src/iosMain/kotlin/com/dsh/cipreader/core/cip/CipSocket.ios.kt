@@ -51,7 +51,7 @@ actual class CipSocket actual constructor(private val host: String, private val 
             }
             fd = s
             val tv = alloc<timeval>()
-            tv.tv_sec = timeoutMs / 1000
+            tv.tv_sec = (timeoutMs / 1000).toLong()
             tv.tv_usec = (timeoutMs % 1000) * 1000
             setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, tv.ptr, sizeOf<timeval>().convert())
             setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, tv.ptr, sizeOf<timeval>().convert())

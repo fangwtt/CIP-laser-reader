@@ -59,6 +59,7 @@ private fun NSData.toByteArray(): ByteArray {
 }
 
 /** catalog.json 需作为 Bundle 资源打进 App（文件名 catalog.json），用 POSIX 读取。 */
+@OptIn(ExperimentalForeignApi::class)
 internal actual fun readCatalogAsset(): String? {
     val path = NSBundle.mainBundle.pathForResource("catalog", ofType = "json") ?: return null
     return memScoped {
