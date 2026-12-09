@@ -8,7 +8,6 @@ import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.pointed
 import kotlinx.cinterop.ptr
-import kotlinx.cinterop.refTo
 import kotlinx.cinterop.sizeOf
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
@@ -52,8 +51,8 @@ actual class CipSocket actual constructor(private val host: String, private val 
             }
             fd = s
             val tv = alloc<timeval>()
-            tv.tv_sec = (timeoutMs / 1000).toLong()
-            tv.tv_usec = ((timeoutMs % 1000) * 1000).toLong()
+            tv.tv_sec = timeoutMs / 1000
+            tv.tv_usec = (timeoutMs % 1000) * 1000
             setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, tv.ptr, sizeOf<timeval>().convert())
             setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, tv.ptr, sizeOf<timeval>().convert())
             val r = connect(s, info.ai_addr, info.ai_addrlen)
@@ -65,35 +64,41 @@ actual class CipSocket actual constructor(private val host: String, private val 
         }
     }
 
+    actual fun readFully(buffer: ByteArray, offset: Int, length: Int) {
+        if (fd < 0) throw CipException("尚未连接")
+        var off = 0
+        while (off < length) {
+            val n = buffer.usePinned { pinned ->
+                recv(fd, pinned.addressOf(offset + off), (length - off).convert(), 0).toInt()
+            }
+            if (n <= 0) throw CipEofException("连接被关闭或读超时")
+            off += n
+        }
+    }
+
     actual fun write(bytes: ByteArray) {
         if (fd < 0) throw CipException("尚未连接")
         var off = 0
         while (off < bytes.size) {
             val n = bytes.usePinned { pinned ->
-                send(fd, (pinned.addressOf(off)), (bytes.size - off).convert(), 0).toInt()
+                send(fd, pinned.addressOf(off), (bytes.size - off).convert(), 0).toInt()
             }
             if (n <= 0) throw CipException("发送失败（连接已断开）")
             off += n
         }
     }
 
-    actual fun readFully(length: Int): ByteArray {
-        if (fd < 0) throw CipException("尚未连接")
-        val out = ByteArray(length)
-        var off = 0
-        while (off < length) {
-            val n = out.usePinned { pinned ->
-                recv(fd, pinned.addressOf(off), (length - off).convert(), 0).toInt()
-            }
-            if (n <= 0) throw CipEofException("连接被关闭或读超时")
-            off += n
-        }
-        return out
+    actual fun flush() {
+        // POSIX 套接字无用户态缓冲
     }
 
     actual fun close() {
         closeQuiet()
     }
+
+    actual fun isConnected(): Boolean = fd >= 0
+
+    actual fun isClosed(): Boolean = fd < 0
 
     private fun closeQuiet() {
         if (fd >= 0) {
