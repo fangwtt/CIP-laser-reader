@@ -1,99 +1,60 @@
-# CIP 极耳通讯 v4.6
+# CIP激光通讯
 
-Android 端的 EtherNet/IP CIP 参数工具，只使用文档中的 **CIP 地址**，不包含 Modbus 地址。
+激光切割机参数工具（EtherNet/IP CIP 协议，只用文档的 CIP 地址，不用 Modbus）。
+
+- 最新版：**v4.9**（Android）
+- Release 下载：https://github.com/fangwtt/CIP-laser-reader/releases
 
 ## 架构
 
-**原生液态玻璃（无 WebView）**：界面为纯 Android View + Java（GlassTheme/GlassDrawable 自绘玻璃表面、自绘趋势曲线与极耳示意图），不再使用 WebView 壳；`webapp/` 保留为设计参考与 iOS 参考。
+- **UI**：`glass/` — Kotlin Multiplatform + Compose Multiplatform + 开源液态玻璃库
+  [Kashif-E/KMPLiquidGlass](https://github.com/Kashif-E/KMPLiquidGlass)（backdrop 玻璃组件）。
+  界面已按双端共用改造（commonMain），iOS 复用同一套 UI。
+- **数据层**：CIP 会话（串行单地址读写、写前探类型、写入不回读）、参数目录、设置。
+- **协议层**：EtherNet/IP CIP（RegisterSession / Forward Open / ReadTag / WriteTag）。
+  **设备专用索引段：`0x29 + 00 + 16位小端`**（标准格式是值在前填充在后，勿改）。
 
-## 界面结构
+## v4.9 功能
 
-- **底部五个页签**：首页 / 激光参数 / 极耳极片 / 配方 / 设置（设置打开独立页面，返回后滑动条停回当前页签）。底部指示块按住可左右拖动、跟手滑动，松手弹簧归位。
-- **顶部常驻**：标题 + 连接状态胶囊 + 激光 L1~Ln chips（n = 设置里的激光数量 1~8）+ 连接/断开 + 套用（写共用 A[7]=1，先读确认类型再写，成功提示「参数已套用」）。打开软件自动连接，失败只变胶囊不弹窗。
-- **首页**：三张指标卡（功率% / 频率 kHz / 流水线速度 m/min）+ 双线趋势曲线（环形缓冲 180 点、时间轴 mm:ss）+ 采集间隔 1/2/5/10s（存本机）；断开显示「未连接，暂停采集」。
-- **激光参数页**：仿软件的分组玻璃卡片（极耳顶部切割参数(A) / 定位孔切割参数 / 极耳切割参数(B) / 基材切割参数(D) / 直线切割参数(E) + 激光参数单列），名称·值·单位，4 位小数；点字段弹玻璃编辑框，写该单地址；读取本页 / 写入本页（只写已修改字段）/ 套用。
-- **极耳极片页**：极耳示意图（两段式梯形 13 标注，显示当前 C/D 组已读值）+ C/D 组 1~100（切组自动读 C[(g-1)*16..] 16 项）+ 极片总长度 A[276] 可编辑 + L1~L140 表格（每页 20 行：长度 / 各段使用参数 / 段数 A[255] 表头共用 / 行尾「写」/ 勾选），读取本页 / 批量读取 / 写入本页 / 批量写入 / 套用，批量勾选上限 100。
-- **配方页**：配方号 1~10；载入 = 写 A[9]=n → 300ms → 写 A[7]=1，保存 = 写 A[10]=n → 300ms → 写 A[7]=1（两步串行、第一步失败即中止，确认弹窗写明序列）。
-- 不再有“选单里面再弹选单”。
+- 首页：功率% / 频率kHz / 流水线速度m/min 三条独立趋势曲线（180 点环形缓冲，采集间隔 1/2/5/10s）
+- 激光参数：极耳顶部(A)/箔材(B)/削薄(C)/基材(D)/直线(E)/定位孔 玻璃分组卡片 + 切割示意图
+- 极耳极片：极耳示意图、C/D 参数组 1~100（切组/切C/D 自动读）、极耳间距 L1~L140（翻页/切激光自动读）、段数 A[255]/起始段数 A[418]/总段长修改量 A[439]
+- 配方：载入/保存 = 写 A[9]/A[10]=n → 300ms → 写 A[7]=1 → 轮询 A[13]（0=处理中，1=完成）
+- 顶部统一「读取本页」+ 浅橙「套用」（写 A[7]=1 后读 A[6]：0=参数正确，1=有参数不正确，并重读当前页）
+- 设置：激光数量 1~8、各激光器名称、IP/端口/模式、使用者分级 A[8]、操作日志（导出 TXT/CSV）
+- 页面内流水通知（顶部标题下方滚动文字），无系统弹窗
 
-## 工作页
-
-### 首页
-- 功率 / 频率 / 流水线速度三张指标卡 + 趋势曲线，只读；已连接时按采集间隔后台采样。
-
-### 激光参数 / 极耳极片
-- 同一个表格里完成读取和写入；数值可直接修改。
-- **读取本页**：读取当前页全部地址。
-- **批量读取**：读取勾选地址（极耳极片页）。
-- **写入本页**：逐个写入当前页已改字段。
-- **批量写入**：勾选地址后逐个核对/修改再写入。
-- 每行右侧「写」：该行已改地址单地址逐个写入。
-- 「套用 A[7]」：向共用地址 `A[7]` 写入 1，让之前写入的参数在激光软件中生效。
-- 功能页地址可能不连续，所有写入都按**单个 CIP 地址**发送，不会误按连续地址写入；相邻写入间隔 300ms，写后回读比对，不一致提示。
-
-### 配方
-- 载入 = 写 A[9]=n → 300ms → 写 A[7]=1；保存 = 写 A[10]=n → 300ms → 写 A[7]=1；第一步失败即中止。
-
-### 设置
-- 连接设置：IP、端口、标准 UCMM / 连接型 Forward Open、测试连接。
-- 外观：**液态玻璃 / 小米磨砂（系统级模糊）/ 亚克力 / 纯色** 四档 + 模糊强度、玻璃浓度、阴影深度滑杆；设置页即时预览。
-- 多激光自动巡检入口。
-- 设置是独立页面，不是弹窗套弹窗。
-
-## 极耳参数 C/D
-
-C/D 各 **100 组 × 每组 16 项**，不省略：
-
-- 参数组 1：`C[0..15]` / `D[0..15]`
-- 参数组 2：`C[16..31]` / `D[16..31]`
-- …
-- 参数组 100：`C[1584..1599]` / `D[1584..1599]`
-
-进入 C 或 D 后，在第三行选参数组，表格只显示这一组的 16 项。
-
-## 液态玻璃与可读性
-
-- 参考了 **OpalDesk** 一类应用的做法：浅色背景、白色半透明大圆角卡片、分段控件、悬浮底栏，文字保持深色高对比。
-- 也查看过开源的 [QWEA0/Liquid-Glass-Android](https://github.com/QWEA0/Liquid-Glass-Android)，但其自适应材质在这台手机上实际显示为深灰色、低对比，所以没有保留该控件；改为自绘高不透明度玻璃表面。
-- 顶部选择器、表格、底栏都用白色或近白色表面，避免字看不清。
-- Android 12+ 使用 `RenderEffect` 背景模糊；旧版本使用降采样柔化。
-- 外观设置独立放在「设置」页，可选液态玻璃 / 小米磨砂 / 亚克力 / 纯色，并调模糊、浓度、阴影深度。
-
-## 数据格式修正
-
-文档标注为 float，但现场个别地址可能实际为整数或字节位不同：
-
-1. 点该行名称打开详情。
-2. 查看「PLC 类型」和「HEX」原始字节。
-3. 把显示/写入格式改为 DINT、INT、UINT、WORD、BOOL、HEX 等。
-4. 表格会用已读取的原始字节重新解释，不用重读。
-5. 自动模式下写入时继承 PLC 实际类型，不会一律按 REAL 写。
-
-## 构建
-
-需要 JDK 17、Android SDK Platform 34、Build-Tools 34.0.0。
+## 构建 Android
 
 ```bash
-# 普通 x86_64 电脑 / Android Studio
-./gradlew assembleRelease
-
-# arm64 Linux 上（官方 SDK 的 aapt2 只有 x86_64）：
-ANDROID_HOME=/path/to/android-sdk \
-  ./gradlew assembleRelease -Pandroid.aapt2FromMavenOverride=/usr/bin/aapt2
+# 工具链：JDK 21、Gradle 8.14、Android SDK 35
+cd glass
+export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-arm64
+/opt/gradle-8.14/bin/gradle :app:assembleRelease
 ```
 
-APK 输出：`app/build/outputs/apk/release/app-release.apk`。当前版本 4.6。
+- 本机是 arm64 Linux，官方 aapt2 没有 arm64 版，`glass/gradle.properties` 里写死了 qemu 包装的
+  aapt2 覆盖（`android.aapt2FromMavenOverride=/opt/aapt2/aapt2`）。**在 x86_64 电脑上构建请删掉这一行。**
+- 产物：`glass/app/build/outputs/apk/release/app-release.apk`（签名密钥 `glass/keystore/release.jks`）。
 
-## iOS 说明
+## iOS（开发中）
 
-当前构建机是 Android/Linux，没有 macOS/Xcode，**不能在本机编译 IPA**。iOS 版需要在 macOS 或 GitHub Actions 的 macOS runner 上用 Xcode 构建未签名 IPA，再由用户自签。请不要把 APK 当 IPA 使用。
+- 无 Mac 方案：GitHub Actions `macos-15` 云端构建未签名 IPA
+  （`.github/workflows/ios.yml`），下载后用 AltStore / Sideloadly + 免费 Apple ID 自签安装（7 天续签）。
+- `glass/iosApp/` 是 KMP 模板 Xcode 工程；CIP 网络层 iOS actual 用 NWConnection。
 
-## 协议测试
+## 目录说明
 
-```bash
-MOCK_CIP_PORT=44820 python3 tools/mock_cip_server.py
+| 目录 | 内容 |
+|---|---|
+| `glass/` | 当前双端工程（KMP + Compose，v4.9） |
+| `app/` | 早期纯 Android View 工程（已被 glass/ 取代，保留作参考） |
+| `webapp/` | React + liquid-glass Web 版（设计参考，已不用于安卓） |
+| `ios/` | 早期 WKWebView 壳骨架（已被 KMP 方案取代） |
+| `DESIGN-*.md` | 页面逻辑与 UI 设计文档 |
+| `tools/` | 模拟器与协议探测工具 |
 
-javac -encoding UTF-8 -d /tmp/ciptest \
-  app/src/main/java/com/dsh/cip/*.java tools/CipClientTest.java
-java -cp /tmp/ciptest CipClientTest 44820
-```
+## 同步
+
+手机端与电脑端用 Git 同步（本仓库）。改完代码 commit 后我会直接 push；
+电脑端 `git pull`，安卓重新构建见上文，iOS 用 Xcode 打开 `glass/iosApp`。
