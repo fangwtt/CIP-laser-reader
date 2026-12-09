@@ -12,6 +12,9 @@
     <string name="status_connecting">连接中</string>
     <string name="status_connected">已连接</string>
     <string name="status_error">通讯失败</string>
+    <string name="connect">连接</string>
+    <string name="disconnect">断开</string>
+    <string name="apply">套用</string>
     <string name="label_laser">激光</string>
     <string name="label_group">功能</string>
     <string name="laser_prefix">A%1$d / B%1$d</string>

@@ -7,6 +7,7 @@ import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -35,6 +36,9 @@ public final class SettingsActivity extends Activity {
     private TextView tvConc;
     private TextView tvDepth;
     private TextView tvUserLevel;
+    private LinearLayout laserCountHost;
+    private final TextView[] laserCountChips = new TextView[8];
+    private int laserCount;
     private boolean destroyed;
     private boolean initializingGlass = true;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
@@ -54,6 +58,7 @@ public final class SettingsActivity extends Activity {
         tvConc = findViewById(R.id.tvConcValue);
         tvDepth = findViewById(R.id.tvDepthValue);
         tvUserLevel = findViewById(R.id.tvUserLevel);
+        laserCountHost = findViewById(R.id.laserCountHost);
 
         findViewById(R.id.tvBack).setOnClickListener(v -> finish());
         findViewById(R.id.btnSave).setOnClickListener(v -> saveConnection());
@@ -71,6 +76,26 @@ public final class SettingsActivity extends Activity {
         spMode.setSelection(CipSettings.connectedMode(this) ? 1 : 0);
         etIp.setText(CipSettings.host(this));
         etPort.setText(Integer.toString(CipSettings.port(this)));
+
+        // 激光数量 1~8（chips，存 prefs "laser_count"）
+        laserCount = Math.max(1, Math.min(8,
+                CipSettings.prefs(this).getInt("laser_count", 8)));
+        for (int i = 0; i < 8; i++) {
+            final int n = i + 1;
+            TextView chip = Ui.chip(this, String.valueOf(n), 40, n == laserCount);
+            chip.setOnClickListener(v -> {
+                laserCount = n;
+                CipSettings.prefs(this).edit().putInt("laser_count", n).apply();
+                // 激光数量减少时收紧当前激光
+                int current = Math.max(1, Math.min(n,
+                        CipSettings.prefs(this).getInt("ui_laser", 1)));
+                CipSettings.prefs(this).edit().putInt("ui_laser", current).apply();
+                setResult(RESULT_OK);
+                updateLaserCountChips();
+            });
+            laserCountHost.addView(chip);
+            laserCountChips[i] = chip;
+        }
 
         final String[] glassLabels = {getString(R.string.glass_liquid),
                 getString(R.string.glass_frosted), getString(R.string.glass_acrylic),
@@ -143,6 +168,15 @@ public final class SettingsActivity extends Activity {
         GlassTheme.styleButton(findViewById(R.id.btnApplyAppearance), GlassDrawable.STYLE_PRIMARY);
         GlassTheme.styleButton(findViewById(R.id.btnAuto), GlassDrawable.STYLE_SECONDARY);
         GlassTheme.styleButton(findViewById(R.id.btnReadLevel), GlassDrawable.STYLE_SECONDARY);
+    }
+
+    private void updateLaserCountChips() {
+        for (int i = 0; i < laserCountChips.length; i++) {
+            boolean selected = (i + 1) == laserCount;
+            laserCountChips[i].setTextColor(selected ? 0xFF0060DF : 0xFF6E6E73);
+            laserCountChips[i].setBackgroundResource(selected
+                    ? R.drawable.bg_chip_active : R.drawable.bg_toolbar_chip);
+        }
     }
 
     private void updateLabels() {

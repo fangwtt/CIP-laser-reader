@@ -2,7 +2,6 @@ package com.dsh.cipreader;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
@@ -10,22 +9,25 @@ import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
 
-/** Three-item bottom bar whose selection pill follows the finger while dragging. */
+/**
+ * 底部五页签（首页 / 激光参数 / 极耳极片 / 配方 / 设置）：图标 + 文字，
+ * 白色玻璃指示块跟手滑动 + 弹簧归位（ω16 ζ0.6），点击页签指示块滑过去不跳变。
+ */
 public final class SlidingTabBar extends View {
     public interface Listener {
         void onTabSelected(int index);
     }
 
-    private static final int COUNT = 3;
+    private static final int COUNT = 5;
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF pill = new RectF();
-    private final String[] labels = {"主页", "读写", "设置"};
+    private final String[] labels = {"首页", "激光参数", "极耳极片", "配方", "设置"};
     private final Drawable[] icons = new Drawable[COUNT];
 
-    private int selected = 0;
-    private int preview = 0;
+    private int selected;
+    private int preview;
     private float indicatorCenter;
     private boolean dragging;
     private float downX;
@@ -37,10 +39,12 @@ public final class SlidingTabBar extends View {
         setClickable(true);
         setFocusable(true);
         icons[0] = context.getDrawable(R.drawable.ic_tab_home);
-        icons[1] = context.getDrawable(R.drawable.ic_tab_data);
-        icons[2] = context.getDrawable(R.drawable.ic_tab_settings);
+        icons[1] = context.getDrawable(R.drawable.ic_tab_laser);
+        icons[2] = context.getDrawable(R.drawable.ic_tab_tab);
+        icons[3] = context.getDrawable(R.drawable.ic_tab_recipe);
+        icons[4] = context.getDrawable(R.drawable.ic_tab_settings);
         float density = context.getResources().getDisplayMetrics().density;
-        textPaint.setTextSize(10f * density);
+        textPaint.setTextSize(9f * density);
         textPaint.setTextAlign(Paint.Align.CENTER);
         textPaint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         fill.setColor(0xEBFFFFFF);
@@ -60,11 +64,17 @@ public final class SlidingTabBar extends View {
         this.listener = listener;
     }
 
+    public int getSelected() {
+        return selected;
+    }
+
+    /** 程序化切换（不回调 listener，用于设置页返回后把滑动条停回当前页签）。 */
     public void setSelectedTab(int index) {
         if (index < 0 || index >= COUNT) return;
         selected = index;
         preview = index;
         animateTo(centerFor(index));
+        invalidate();
     }
 
     private float tabWidth() {
@@ -122,8 +132,7 @@ public final class SlidingTabBar extends View {
                 icon.draw(canvas);
             }
             textPaint.setColor(color);
-            canvas.drawText(labels[i], cx,
-                    getHeight() - 9f * density, textPaint);
+            canvas.drawText(labels[i], cx, getHeight() - 8f * density, textPaint);
         }
     }
 
@@ -142,12 +151,7 @@ public final class SlidingTabBar extends View {
             case MotionEvent.ACTION_UP:
                 if (dragging) {
                     dragging = false;
-                    int next = indexFor(event.getX());
-                    if (Math.abs(event.getX() - downX) < getResources()
-                            .getDisplayMetrics().density * 4f) {
-                        next = indexFor(event.getX());
-                    }
-                    finishSelection(next);
+                    finishSelection(indexFor(event.getX()));
                     performClick();
                 }
                 getParent().requestDisallowInterceptTouchEvent(false);

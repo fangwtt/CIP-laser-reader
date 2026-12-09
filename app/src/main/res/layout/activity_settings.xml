@@ -199,6 +199,28 @@
                         android:paddingEnd="4dp"
                         android:spinnerMode="dropdown" />
 
+                    <TextView
+                        style="@style/Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="激光数量（1~8）" />
+
+                    <HorizontalScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="4dp"
+                        android:clipToPadding="false"
+                        android:scrollbars="none">
+
+                        <LinearLayout
+                            android:id="@+id/laserCountHost"
+                            android:layout_width="wrap_content"
+                            android:layout_height="44dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal" />
+                    </HorizontalScrollView>
+
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -413,7 +435,7 @@
                         android:layout_marginTop="10dp"
                         android:includeFontPadding="false"
                         android:lineSpacingExtra="3dp"
-                        android:text="CIP 极耳通讯 v4.0\n协议：EtherNet/IP CIP（单地址读写）\nC/D 极耳参数：100 组 × 每组 16 项\n所有写入按单个 CIP 地址发送，不要求地址连续。\n免责声明：参数写入会实时作用于激光设备，请确认设备处于安全状态后再操作。"
+                        android:text="CIP 极耳通讯 v4.6\n界面：原生液态玻璃实现（无 WebView）；webapp/ 保留为设计参考与 iOS 参考。\n协议：EtherNet/IP CIP（单地址读写）\n所有写入按单个 CIP 地址发送，不要求地址连续。\n免责声明：参数写入会实时作用于激光设备，请确认设备处于安全状态后再操作。"
                         android:textColor="@color/text_secondary"
                         android:textSize="11sp" />
                 </LinearLayout>

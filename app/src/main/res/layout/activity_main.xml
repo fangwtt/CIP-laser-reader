@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 原生工作台（无 WebView）：顶部常驻（标题+状态胶囊+连接/套用）→ 激光 chips 行 → 页签内容区 → 底部五页签 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
     android:layout_width="match_parent"
@@ -19,16 +20,16 @@
         android:background="@android:color/transparent"
         android:orientation="vertical">
 
-        <!-- 顶栏 64dp -->
+        <!-- 顶栏：标题 + 状态胶囊 + 连接/断开 + 套用 -->
         <LinearLayout
             android:id="@+id/topBar"
             android:layout_width="match_parent"
-            android:layout_height="64dp"
+            android:layout_height="56dp"
             android:background="@android:color/transparent"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="16dp"
-            android:paddingEnd="16dp">
+            android:paddingEnd="12dp">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -41,6 +42,8 @@
                     style="@style/TextTopTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
                     android:text="@string/title" />
 
                 <TextView
@@ -49,662 +52,105 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
                     android:text="@string/subtitle" />
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="26dp"
+                android:background="@drawable/bg_chip_idle"
+                android:gravity="center_vertical"
+                android:includeFontPadding="false"
+                android:paddingStart="20dp"
+                android:paddingEnd="10dp"
+                android:text="@string/status_idle"
+                android:textColor="@color/text_secondary"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnConnect"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginStart="8dp"
+                android:minWidth="56dp"
+                android:minHeight="36dp"
+                android:includeFontPadding="false"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:stateListAnimator="@null"
+                android:text="@string/connect"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnApply"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginStart="8dp"
+                android:minWidth="56dp"
+                android:minHeight="36dp"
+                android:includeFontPadding="false"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:stateListAnimator="@null"
+                android:text="@string/apply"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- 工具栏行 40dp：快捷动作 chips + 连接状态胶囊 -->
+        <!-- 激光 chips 行：独立一行，完整可见，不被内容区遮挡 -->
         <LinearLayout
+            android:id="@+id/laserRow"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
+            android:layout_height="44dp"
+            android:background="@android:color/transparent"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="16dp"
-            android:paddingEnd="12dp">
+            android:paddingEnd="8dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:text="@string/label_laser"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
 
             <HorizontalScrollView
                 android:layout_width="0dp"
-                android:layout_height="40dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:clipToPadding="false"
                 android:fillViewport="false"
                 android:scrollbars="none">
 
                 <LinearLayout
+                    android:id="@+id/laserChipsHost"
                     android:layout_width="wrap_content"
-                    android:layout_height="40dp"
+                    android:layout_height="44dp"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/chipEnergy"
-                        android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:layout_marginEnd="8dp"
-                        android:background="@drawable/bg_toolbar_chip"
-                        android:gravity="center"
-                        android:includeFontPadding="false"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:text="@string/tool_energy"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/chipRecipeLoad"
-                        android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:layout_marginEnd="8dp"
-                        android:background="@drawable/bg_toolbar_chip"
-                        android:gravity="center"
-                        android:includeFontPadding="false"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:text="@string/tool_recipe_load"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/chipRecipeSave"
-                        android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:layout_marginEnd="8dp"
-                        android:background="@drawable/bg_toolbar_chip"
-                        android:gravity="center"
-                        android:includeFontPadding="false"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:text="@string/tool_recipe_save"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/chipPreview"
-                        android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:layout_marginEnd="8dp"
-                        android:background="@drawable/bg_toolbar_chip"
-                        android:gravity="center"
-                        android:includeFontPadding="false"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:text="@string/tool_preview"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/tvExport"
-                        android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:background="@drawable/bg_toolbar_chip"
-                        android:gravity="center"
-                        android:includeFontPadding="false"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:text="@string/export"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
-                </LinearLayout>
+                    android:orientation="horizontal" />
             </HorizontalScrollView>
-
-            <TextView
-                android:id="@+id/tvStatus"
-                android:layout_width="wrap_content"
-                android:layout_height="22dp"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/bg_chip_idle"
-                android:gravity="center_vertical"
-                android:includeFontPadding="false"
-                android:paddingStart="16dp"
-                android:paddingEnd="9dp"
-                android:text="@string/status_idle"
-                android:textColor="@color/text_secondary"
-                android:textSize="10sp"
-                android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- 选择器卡：激光行 + 页签行 + 数据域行 -->
-        <LinearLayout
-            android:id="@+id/selectorCard"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="2dp"
-            android:layout_marginEnd="16dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:paddingStart="12dp"
-            android:paddingTop="8dp"
-            android:paddingEnd="12dp"
-            android:paddingBottom="8dp">
-
-            <!-- 激光行 40dp：L1~L8 chips -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:text="@string/label_laser"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp" />
-
-                <HorizontalScrollView
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_marginStart="6dp"
-                    android:layout_weight="1"
-                    android:clipToPadding="false"
-                    android:scrollbars="none">
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="40dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/laserChip0"
-                            android:layout_width="44dp"
-                            android:layout_height="32dp"
-                            android:layout_marginEnd="8dp"
-                            android:background="@drawable/bg_toolbar_chip"
-                            android:gravity="center"
-                            android:includeFontPadding="false"
-                            android:text="L1"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/laserChip1"
-                            android:layout_width="44dp"
-                            android:layout_height="32dp"
-                            android:layout_marginEnd="8dp"
-                            android:background="@drawable/bg_toolbar_chip"
-                            android:gravity="center"
-                            android:includeFontPadding="false"
-                            android:text="L2"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/laserChip2"
-                            android:layout_width="44dp"
-                            android:layout_height="32dp"
-                            android:layout_marginEnd="8dp"
-                            android:background="@drawable/bg_toolbar_chip"
-                            android:gravity="center"
-                            android:includeFontPadding="false"
-                            android:text="L3"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/laserChip3"
-                            android:layout_width="44dp"
-                            android:layout_height="32dp"
-                            android:layout_marginEnd="8dp"
-                            android:background="@drawable/bg_toolbar_chip"
-                            android:gravity="center"
-                            android:includeFontPadding="false"
-                            android:text="L4"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/laserChip4"
-                            android:layout_width="44dp"
-                            android:layout_height="32dp"
-                            android:layout_marginEnd="8dp"
-                            android:background="@drawable/bg_toolbar_chip"
-                            android:gravity="center"
-                            android:includeFontPadding="false"
-                            android:text="L5"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/laserChip5"
-                            android:layout_width="44dp"
-                            android:layout_height="32dp"
-                            android:layout_marginEnd="8dp"
-                            android:background="@drawable/bg_toolbar_chip"
-                            android:gravity="center"
-                            android:includeFontPadding="false"
-                            android:text="L6"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/laserChip6"
-                            android:layout_width="44dp"
-                            android:layout_height="32dp"
-                            android:layout_marginEnd="8dp"
-                            android:background="@drawable/bg_toolbar_chip"
-                            android:gravity="center"
-                            android:includeFontPadding="false"
-                            android:text="L7"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/laserChip7"
-                            android:layout_width="44dp"
-                            android:layout_height="32dp"
-                            android:background="@drawable/bg_toolbar_chip"
-                            android:gravity="center"
-                            android:includeFontPadding="false"
-                            android:text="L8"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-                </HorizontalScrollView>
-            </LinearLayout>
-
-            <!-- C/D 全局生效提示 -->
-            <TextView
-                android:id="@+id/tvGlobalHint"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:includeFontPadding="false"
-                android:text="@string/global_data_hint"
-                android:textColor="@color/text_muted"
-                android:textSize="11sp"
-                android:visibility="gone" />
-
-            <!-- 内容页签行 44dp -->
-            <com.dsh.cipreader.ContentTabs
-                android:id="@+id/contentTabs"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="2dp" />
-
-            <!-- 第三行：A/B/C/D + 功能/参数组 -->
-            <LinearLayout
-                android:id="@+id/rowTypeSubtype"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:layout_marginTop="2dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <com.dsh.cipreader.SegmentedControl
-                    android:id="@+id/typeControl"
-                    android:layout_width="128dp"
-                    android:layout_height="40dp" />
-
-                <View
-                    android:layout_width="1dp"
-                    android:layout_height="16dp"
-                    android:layout_marginStart="12dp"
-                    android:layout_marginEnd="12dp"
-                    android:background="@color/divider" />
-
-                <LinearLayout
-                    android:id="@+id/rowSubtype"
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_weight="1"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/tvSubtypeLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:includeFontPadding="false"
-                        android:text="功能"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp" />
-
-                    <Spinner
-                        android:id="@+id/spSubtype"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_marginStart="4dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_input"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="4dp"
-                        android:spinnerMode="dropdown" />
-                </LinearLayout>
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- 读取状态条 -->
-        <TextView
-            android:id="@+id/tvGroupInfo"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="4dp"
-            android:layout_marginEnd="16dp"
-            android:ellipsize="end"
-            android:includeFontPadding="false"
-            android:singleLine="true"
-            android:text="A1 · 激光设定 · 0 项"
-            android:textColor="@color/text_secondary"
-            android:textSize="11sp" />
-
-        <!-- 内容区 -->
+        <!-- 页签内容区 -->
         <FrameLayout
+            android:id="@+id/pageHost"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1">
+            android:layout_weight="1" />
 
-            <!-- 激光参数页：分组卡片 -->
-            <ScrollView
-                android:id="@+id/laserCardScroll"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:fillViewport="true"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:paddingBottom="8dp"
-                android:scrollbars="vertical"
-                android:visibility="gone">
-
-                <LinearLayout
-                    android:id="@+id/laserCardHost"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical" />
-            </ScrollView>
-
-            <!-- 通讯设定页：连接状态卡 -->
-            <LinearLayout
-                android:id="@+id/commCard"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginTop="8dp"
-                android:layout_marginEnd="16dp"
-                android:background="@drawable/bg_card"
-                android:orientation="vertical"
-                android:padding="16dp"
-                android:visibility="gone">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:text="@string/tab_comm_setup"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvCommInfo"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:includeFontPadding="false"
-                    android:lineSpacingExtra="4dp"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13sp" />
-
-                <Button
-                    android:id="@+id/btnGoSettings"
-                    style="@style/PrimaryButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="40dp"
-                    android:layout_marginTop="12dp"
-                    android:text="去设置"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <!-- 其余页签：表格结构 -->
-            <LinearLayout
-                android:id="@+id/pageTable"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:orientation="vertical">
-
-                <LinearLayout
-                    android:id="@+id/actionBar"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginTop="6dp"
-                    android:layout_marginEnd="16dp"
-                    android:orientation="vertical">
-
-                    <!-- 主行：读 -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="40dp"
-                        android:orientation="horizontal">
-
-                        <Button
-                            android:id="@+id/btnPrimary"
-                            style="@style/PrimaryButton"
-                            android:layout_width="0dp"
-                            android:layout_height="40dp"
-                            android:layout_weight="1"
-                            android:text="@string/read_page"
-                            android:textSize="12sp" />
-
-                        <Button
-                            android:id="@+id/btnBatchRead"
-                            style="@style/SecondaryButton"
-                            android:layout_width="0dp"
-                            android:layout_height="40dp"
-                            android:layout_marginStart="8dp"
-                            android:layout_weight="1"
-                            android:text="@string/batch_read"
-                            android:textSize="12sp" />
-
-                        <Button
-                            android:id="@+id/btnApply"
-                            style="@style/PrimaryButton"
-                            android:layout_width="0dp"
-                            android:layout_height="40dp"
-                            android:layout_marginStart="8dp"
-                            android:layout_weight="1.1"
-                            android:text="@string/apply_short"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-
-                    <!-- 次行：写 + 已选计数徽标 -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="40dp"
-                        android:layout_marginTop="8dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <Button
-                            android:id="@+id/btnSecondary"
-                            style="@style/SecondaryButton"
-                            android:layout_width="0dp"
-                            android:layout_height="40dp"
-                            android:layout_weight="1"
-                            android:text="@string/write_page"
-                            android:textSize="12sp" />
-
-                        <Button
-                            android:id="@+id/btnBatchWrite"
-                            style="@style/SecondaryButton"
-                            android:layout_width="0dp"
-                            android:layout_height="40dp"
-                            android:layout_marginStart="8dp"
-                            android:layout_weight="1"
-                            android:text="@string/batch_write"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:id="@+id/tvSelectedCount"
-                            android:layout_width="wrap_content"
-                            android:layout_height="22dp"
-                            android:layout_marginStart="8dp"
-                            android:background="@drawable/bg_count_badge"
-                            android:gravity="center"
-                            android:includeFontPadding="false"
-                            android:paddingStart="9dp"
-                            android:paddingEnd="9dp"
-                            android:text="已选 0/100"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="10sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/tableHeader"
-                    android:layout_width="match_parent"
-                    android:layout_height="34dp"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginTop="6dp"
-                    android:layout_marginEnd="16dp"
-                    android:background="@drawable/bg_list_header"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="12dp">
-
-                    <CheckBox
-                        android:id="@+id/cbAll"
-                        android:layout_width="34dp"
-                        android:layout_height="30dp"
-                        android:button="@drawable/bg_checkbox"
-                        android:buttonTint="@null"
-                        android:gravity="center"
-                        android:padding="0dp" />
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:includeFontPadding="false"
-                        android:text="@string/entry_header"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="96dp"
-                        android:layout_height="wrap_content"
-                        android:gravity="end"
-                        android:includeFontPadding="false"
-                        android:text="@string/value_header"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="36dp"
-                        android:layout_height="wrap_content"
-                        android:gravity="end"
-                        android:includeFontPadding="false"
-                        android:text="@string/unit_header"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <FrameLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1">
-
-                    <ListView
-                        android:id="@+id/listEntries"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginEnd="16dp"
-                        android:background="@drawable/bg_list_body"
-                        android:cacheColorHint="@android:color/transparent"
-                        android:clipToPadding="false"
-                        android:divider="@color/divider"
-                        android:dividerHeight="1dp"
-                        android:paddingBottom="4dp"
-                        android:scrollbars="vertical" />
-
-                    <TextView
-                        android:id="@+id/tvEmpty"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="center"
-                        android:lineSpacingExtra="4dp"
-                        android:padding="24dp"
-                        android:text="正在加载参数表…"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp"
-                        android:visibility="gone" />
-                </FrameLayout>
-
-                <LinearLayout
-                    android:id="@+id/footer"
-                    android:layout_width="match_parent"
-                    android:layout_height="42dp"
-                    android:background="@android:color/transparent"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="18dp"
-                    android:paddingEnd="14dp">
-
-                    <TextView
-                        android:id="@+id/tvSelected"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:ellipsize="end"
-                        android:includeFontPadding="false"
-                        android:singleLine="true"
-                        android:text="已选 0"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="10sp" />
-
-                    <Button
-                        android:id="@+id/btnPrev"
-                        style="@style/ButtonBase"
-                        android:layout_width="38dp"
-                        android:layout_height="30dp"
-                        android:background="@drawable/bg_btn_small"
-                        android:padding="0dp"
-                        android:text="‹"
-                        android:textColor="@color/text_primary"
-                        android:textSize="19sp" />
-
-                    <TextView
-                        android:id="@+id/tvPage"
-                        android:layout_width="64dp"
-                        android:layout_height="30dp"
-                        android:background="?android:attr/selectableItemBackground"
-                        android:gravity="center"
-                        android:includeFontPadding="false"
-                        android:text="1 / 1"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="10sp" />
-
-                    <Button
-                        android:id="@+id/btnNext"
-                        style="@style/ButtonBase"
-                        android:layout_width="38dp"
-                        android:layout_height="30dp"
-                        android:background="@drawable/bg_btn_small"
-                        android:padding="0dp"
-                        android:text="›"
-                        android:textColor="@color/text_primary"
-                        android:textSize="19sp" />
-                </LinearLayout>
-            </LinearLayout>
-        </FrameLayout>
-
+        <!-- 底部五页签 -->
         <com.dsh.cipreader.SlidingTabBar
             android:id="@+id/slidingTabs"
             android:layout_width="match_parent"

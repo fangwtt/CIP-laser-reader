@@ -134,17 +134,10 @@ public final class GlassTheme {
         }
         View autoCard = activity.findViewById(R.id.cardAuto);
         if (autoCard != null) styleCard(autoCard);
-        View selector = activity.findViewById(R.id.selectorCard);
-        if (selector != null) styleCard(selector);
 
-        styleIfPresent(activity, R.id.btnPrimary, GlassDrawable.STYLE_PRIMARY);
-        styleIfPresent(activity, R.id.btnSecondary, GlassDrawable.STYLE_SECONDARY);
         styleIfPresent(activity, R.id.btnApply, GlassDrawable.STYLE_ACCENT);
         styleIfPresent(activity, R.id.btnReadAll, GlassDrawable.STYLE_SECONDARY);
         styleIfPresent(activity, R.id.btnStart, GlassDrawable.STYLE_PRIMARY);
-        styleIfPresent(activity, R.id.btnPrev, GlassDrawable.STYLE_SECONDARY);
-        styleIfPresent(activity, R.id.btnNext, GlassDrawable.STYLE_SECONDARY);
-        styleIfPresent(activity, R.id.spSubtype, GlassDrawable.STYLE_INPUT);
         styleIfPresent(activity, R.id.spSection, GlassDrawable.STYLE_INPUT);
         styleIfPresent(activity, R.id.etIndex, GlassDrawable.STYLE_INPUT);
         styleIfPresent(activity, R.id.etInterval, GlassDrawable.STYLE_INPUT);
@@ -154,8 +147,6 @@ public final class GlassTheme {
         if (title != null) title.setTextColor(0xFF1D1D1F);
         TextView subtitle = activity.findViewById(R.id.tvSubtitle);
         if (subtitle != null) subtitle.setTextColor(0xFF6E6E73);
-        TextView export = activity.findViewById(R.id.tvExport);
-        if (export != null) export.setTextColor(0xFF3291FF);
     }
 
     private static void styleIfPresent(Activity activity, int id, int style) {
