@@ -21,7 +21,7 @@ import java.util.concurrent.Executors;
  * - 单一 io 线程：所有读、写按单个 CIP 地址串行执行（读写串行，防冲突）；
  * - 每次写入完成后间隔 300ms（Thread.sleep），保证与下一次写入（含 A[7]）间隔；
  * - 写前探读实际类型（该地址类型未知时先读一次确认，共用地址同样适用），
- *   写后回读比对，不一致按失败处理；A[7] 触发后回落 0 视为生效；
+ *   参数写入自动回读比对；套用 A[7] 不回读；
  * - 值缓存 key = tag|index，页面从缓存渲染；读取失败不污染缓存。
  */
 public final class CipSession {
@@ -290,6 +290,20 @@ public final class CipSession {
     public void writePair(String tag1, int index1, double value1,
                           String tag2, int index2, double value2,
                           final WriteCallback cb) {
+        writePair(tag1, index1, value1, tag2, index2, value2, cb, false);
+    }
+
+    /** 配方两步序列（不回读确认）：写 A[9]/A[10]=n → 300ms → 写 A[7]=1。 */
+    public void writePairNoVerify(String tag1, int index1, double value1,
+                                  String tag2, int index2, double value2,
+                                  final WriteCallback cb) {
+        writePair(tag1, index1, value1, tag2, index2, value2, cb, false);
+    }
+
+    /** 配方两步序列：可关闭写后回读确认（verify=false 时只做写前类型探读）。 */
+    public void writePair(String tag1, int index1, double value1,
+                          String tag2, int index2, double value2,
+                          final WriteCallback cb, boolean verify) {
         io.execute(() -> {
             StringBuilder error = new StringBuilder();
             int ok = 0;
@@ -297,8 +311,8 @@ public final class CipSession {
             if (c == null) {
                 error.append("尚未连接设备");
             } else {
-                if (writeOne(c, tag1, index1, value1, error)) {
-                    if (writeOne(c, tag2, index2, value2, error)) ok = 2;
+                if (writeOne(c, tag1, index1, value1, error, verify)) {
+                    if (writeOne(c, tag2, index2, value2, error, verify)) ok = 2;
                 } else {
                     error.insert(0, "第一步失败已中止：");
                 }
@@ -312,11 +326,15 @@ public final class CipSession {
     }
 
     /**
-     * 写一步：探读类型（未知地址先读一次确认实际类型）→ 写 → 回读比对 → 300ms。
-     * 回读不一致按失败处理；A[7] 触发后回落 0 视为生效。
+     * 写一步：探读类型（未知地址先读一次确认实际类型）→ 写 → 回读比对（A[7] 套用除外）→ 300ms。
      */
     private boolean writeOne(CipClient c, String tag, int index, double value,
                              StringBuilder error) {
+        return writeOne(c, tag, index, value, error, true);
+    }
+
+    private boolean writeOne(CipClient c, String tag, int index, double value,
+                             StringBuilder error, boolean verify) {
         try {
             ValueType type = types.get(key(tag, index));
             if (type == null) {
@@ -331,15 +349,13 @@ public final class CipSession {
             if (type == null) type = ValueType.REAL;
             c.writeTag(tag, index, type, new double[]{value});
 
-            // 写后回读比对
+            // 套用（A[7]）不做回读确认；其余参数写入自动回读比对
+            if ("A".equals(tag) && index == 7) {
+                return true;
+            }
             TagChunk back = c.readTag(tag, index, 1, ValueType.AUTO);
             double got = ((Number) back.values.get(0)).doubleValue();
             cache(tag, index, got);
-            boolean applyFlag = "A".equals(tag) && index == 7;
-            if (applyFlag && got == 0.0d) {
-                // A[7] 被设备接受后回落 0，视为生效
-                return true;
-            }
             if (!closeEnough(type, got, value)) {
                 error.append("写入值不符（写 ").append(shortNum(value))
                         .append(" / 回读 ").append(shortNum(got)).append("）");

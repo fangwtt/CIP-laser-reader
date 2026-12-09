@@ -152,6 +152,11 @@ public final class Ui {
     }
 
     /** 最多 4 位小数并去掉末尾多余的 0。 */
+    /** 主线程执行（页面回调辅助）。 */
+    public static void runOnMain(Context ctx, Runnable r) {
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(r);
+    }
+
     public static String trimNum(Double v) {
         if (v == null) return "—";
         String s = String.format(Locale.US, "%.4f", v);

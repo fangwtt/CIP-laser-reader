@@ -9,6 +9,8 @@
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowNoTitle">true</item>
+        <!-- 设置页与内容页切换一致：无页面切换动画 -->
+        <item name="android:windowAnimationStyle">@null</item>
     </style>
 
     <!-- ===== 文字层级（DESIGN-UI §1.5）===== -->

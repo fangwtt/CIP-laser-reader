@@ -31,13 +31,15 @@ public final class MainActivity extends Activity {
     private PageLaserParams pageLaser;
     private PageTabParams pageTab;
     private PageRecipe pageRecipe;
-    private final View[] pageViews = new View[4];
+    private PageSettings pageSettings;
+    private final View[] pageViews = new View[5];
     private int currentTab;
     private boolean destroyed;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        installCrashLog();
         setContentView(R.layout.activity_main);
         GlassTheme.applyActivity(this);
 
@@ -54,10 +56,12 @@ public final class MainActivity extends Activity {
         pageLaser = new PageLaserParams(this, session);
         pageTab = new PageTabParams(this, session);
         pageRecipe = new PageRecipe(this, session);
+        pageSettings = new PageSettings(this, session, this::afterSettingsSaved);
         pageViews[0] = pageHome.build();
         pageViews[1] = pageLaser.build();
         pageViews[2] = pageTab.build();
         pageViews[3] = pageRecipe.build();
+        pageViews[4] = pageSettings.build();
         for (View v : pageViews) {
             pageHost.addView(v, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -68,14 +72,14 @@ public final class MainActivity extends Activity {
         showPage(0);
 
         tabs.setListener(index -> {
-            if (index == 4) {
-                // 设置：打开 SettingsActivity，滑动条停回当前页签
-                tabs.setSelectedTab(currentTab);
-                startActivityForResult(new Intent(this, SettingsActivity.class), REQ_SETTINGS);
-                return;
+            try {
+                currentTab = index;
+                showPage(index);
+            } catch (Throwable t) {
+                // 临时兜底：切页异常不再闪退，显示原因便于现场定位
+                String msg = t.getMessage();
+                Ui.toastLong(this, "页面错误：" + (msg == null ? t.getClass().getSimpleName() : msg));
             }
-            currentTab = index;
-            showPage(index);
         });
 
         btnConnect.setOnClickListener(v -> {
@@ -100,14 +104,50 @@ public final class MainActivity extends Activity {
         }
     }
 
+    /** 崩溃兜底：把堆栈写到 Download/DSH-Go/cip-crash.log 便于排查。 */
+    private void installCrashLog() {
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+            try {
+                java.io.StringWriter sw = new java.io.StringWriter();
+                e.printStackTrace(new java.io.PrintWriter(sw));
+                android.content.ContentValues cv = new android.content.ContentValues();
+                cv.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "cip-crash.log");
+                cv.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+                cv.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,
+                        android.os.Environment.DIRECTORY_DOWNLOADS + "/DSH-Go");
+                android.net.Uri uri = getContentResolver().insert(
+                        android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                if (uri != null) {
+                    java.io.OutputStream os = getContentResolver().openOutputStream(uri);
+                    if (os != null) {
+                        os.write(sw.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                        os.close();
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+            System.exit(2);
+        });
+    }
+
     // ------------------------------------------------------------------ 页签
 
     private void showPage(int index) {
         for (int i = 0; i < pageViews.length; i++) {
             pageViews[i].setVisibility(i == index ? View.VISIBLE : View.GONE);
         }
-        pageHome.onVisible(index == 0);
-        pageTab.onVisible(index == 2);
+        try {
+            pageHome.onVisible(index == 0);
+        } catch (Throwable ignored) {
+        }
+        try {
+            pageTab.onVisible(index == 2);
+        } catch (Throwable ignored) {
+        }
+        try {
+            pageSettings.onVisible(index == 4);
+        } catch (Throwable ignored) {
+        }
     }
 
     // ------------------------------------------------------------------ 顶栏
@@ -187,17 +227,13 @@ public final class MainActivity extends Activity {
         });
     }
 
-    // ------------------------------------------------------------------ 设置返回
+    // ------------------------------------------------------------------ 设置改动
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_SETTINGS && resultCode == RESULT_OK) {
-            // 设置改动返回：刷新激光 chips 数量并自动重连（静默，失败只变胶囊）
-            refreshLaserChips();
-            session.disconnect();
-            session.connect(true);
-        }
+    /** 设置页保存连接/激光数量后：刷新 chips 并静默重连。 */
+    private void afterSettingsSaved() {
+        refreshLaserChips();
+        session.disconnect();
+        session.connect(true);
     }
 
     // ------------------------------------------------------------------ 生命周期
@@ -208,6 +244,7 @@ public final class MainActivity extends Activity {
         pageHome.detach();
         pageLaser.detach();
         pageTab.detach();
+        pageSettings.detach();
         pageRecipe.detach();
         session.shutdown();
         super.onDestroy();

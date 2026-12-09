@@ -10,3 +10,8 @@ captures/
 .cxx/
 webapp/node_modules/
 webapp/dist/
+glass/.gradle/
+glass/build/
+glass/app/build/
+glass/backdrop/build/
+glass/local.properties

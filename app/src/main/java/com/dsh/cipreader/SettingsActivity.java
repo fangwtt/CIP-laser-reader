@@ -151,6 +151,7 @@ public final class SettingsActivity extends Activity {
 
         GlassTheme.applyActivity(this);
         styleControls();
+        overridePendingTransition(0, 0);
     }
 
     private void styleControls() {
@@ -291,6 +292,7 @@ public final class SettingsActivity extends Activity {
         setResult(RESULT_OK);
         GlassTheme.applyActivity(this);
         styleControls();
+        overridePendingTransition(0, 0);
     }
 
     private String friendly(Throwable e) {
@@ -301,6 +303,12 @@ public final class SettingsActivity extends Activity {
 
     private void toast(String message) {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+    }
+
+    @Override
+    public void finish() {
+        super.finish();
+        overridePendingTransition(0, 0);
     }
 
     @Override

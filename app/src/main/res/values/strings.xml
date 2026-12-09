@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CIP 极耳通讯</string>
-    <string name="title">CIP 极耳通讯</string>
+    <string name="app_name">CIP激光通讯</string>
+    <string name="title">CIP激光通讯</string>
     <string name="subtitle">L1–L8 · CIP 参数工作台</string>
     <string name="settings">设置</string>
     <string name="more">更多</string>

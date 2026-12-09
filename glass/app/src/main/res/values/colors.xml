@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 背景（冷蓝浅色体系）-->
+    <color name="bg">#EFF7FF</color>
+    <color name="bg_top">#F6FAFF</color>
+    <color name="bg_bottom">#EFF7FF</color>
+    <color name="spot_blue_1">#D6E8FF</color>
+    <color name="spot_blue_2">#BFD9FF</color>
+    <color name="spot_blue_3">#CDE4FF</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="white">#FFFFFF</color>
+
+    <color name="accent">#3291FF</color>
+    <color name="accent_dark">#0060DF</color>
+    <color name="accent_soft">#E8F1FF</color>
+    <color name="text_primary">#1D1D1F</color>
+    <color name="text_secondary">#6E6E73</color>
+    <color name="text_muted">#8E8E93</color>
+    <color name="ok">#16A34A</color>
+    <color name="ok_soft">#DCFCE7</color>
+    <color name="warn">#D97706</color>
+    <color name="warn_soft">#FEF3C7</color>
+    <color name="error">#DC2626</color>
+    <color name="error_soft">#FEE2E2</color>
+</resources>

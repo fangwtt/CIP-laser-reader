@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
+import android.app.AlertDialog;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AbsListView;
@@ -82,10 +83,10 @@ public final class PageTabParams {
 
     private TabDiagramView diagram;
     private final TextView[] cValueViews = new TextView[C_SLOT_COUNT];
+    private final TextView[] cAddrViews = new TextView[C_SLOT_COUNT];
     private TextView tvGroupTitle;
     private Spinner spGroup;
-    private EditText etTotal;
-    private boolean totalDirty;
+    private TextView etTotal;
     private TextView tvSegment;
     private TextView tvSelectedCount;
     private TextView tvPageInfo;
@@ -122,11 +123,12 @@ public final class PageTabParams {
         listRows.setPadding(Ui.dp(ctx, 16), Ui.dp(ctx, 12), Ui.dp(ctx, 16), Ui.dp(ctx, 4));
 
         listRows.addHeaderView(buildDiagramCard(), null, false);
-        listRows.addHeaderView(buildTotalCard(), null, false);
         listRows.addHeaderView(buildGroupCard(), null, false);
         listRows.addHeaderView(buildActionBar(), null, false);
         listRows.addHeaderView(buildTableHeader(), null, false);
         listRows.addFooterView(buildPager(), null, false);
+        // 极片总长度放到页面最下方
+        listRows.addFooterView(buildTotalCard(), null, false);
 
         adapter = new TabRowAdapter();
         listRows.setAdapter(adapter);
@@ -237,44 +239,20 @@ public final class PageTabParams {
         rowLp.setMargins(0, Ui.dp(ctx, 10), 0, 0);
         card.addView(row, rowLp);
 
-        etTotal = new EditText(ctx);
+        etTotal = new TextView(ctx);
         etTotal.setSingleLine(true);
+        etTotal.setGravity(Gravity.CENTER_VERTICAL);
         etTotal.setBackgroundResource(R.drawable.bg_input);
         etTotal.setPadding(Ui.dp(ctx, 10), 0, Ui.dp(ctx, 10), 0);
-        etTotal.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
-                | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
-                | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);
         etTotal.setTextSize(14);
         etTotal.setTextColor(0xFF1D1D1F);
-        etTotal.setSelectAllOnFocus(true);
-        etTotal.setHint("—");
+        etTotal.setText("—");
         row.addView(etTotal, new LinearLayout.LayoutParams(0, Ui.dp(ctx, 40), 1f));
         TextView unit = Ui.secondary(ctx, "mm", 11);
         LinearLayout.LayoutParams unitLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         unitLp.setMargins(Ui.dp(ctx, 8), 0, 0, 0);
         row.addView(unit, unitLp);
-        Button btnWrite = Ui.primary(ctx, "写入");
-        LinearLayout.LayoutParams writeLp = new LinearLayout.LayoutParams(
-                Ui.dp(ctx, 76), Ui.dp(ctx, 40));
-        writeLp.setMargins(Ui.dp(ctx, 10), 0, 0, 0);
-        row.addView(btnWrite, writeLp);
-
-        etTotal.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                totalDirty = s.length() > 0;
-            }
-        });
-        btnWrite.setOnClickListener(v -> writeTotal());
         return card;
     }
 
@@ -314,11 +292,30 @@ public final class PageTabParams {
         bg.setColor(0x99E0F2FE);
         bg.setCornerRadius(Ui.dp(ctx, 12));
         item.setBackground(bg);
+        item.setClickable(true);
+        item.setFocusable(true);
+        final int slotCopy = slot;
+        item.setOnClickListener(v -> editGroupItem(slotCopy));
+        LinearLayout nameRow = new LinearLayout(ctx);
+        nameRow.setOrientation(LinearLayout.HORIZONTAL);
+        nameRow.setGravity(Gravity.CENTER_VERTICAL);
+        item.addView(nameRow, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView name = Ui.secondary(ctx, cNames[slot], 11);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        item.addView(name, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        nameRow.addView(name, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // 地址作为注释显示在名称旁边
+        TextView addr = new TextView(ctx);
+        addr.setTextSize(10);
+        addr.setTextColor(0xFF8E8E93);
+        addr.setText("C[" + ((group - 1) * C_SLOT_COUNT + slot) + "]");
+        LinearLayout.LayoutParams addrLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        addrLp.setMargins(Ui.dp(ctx, 5), 0, 0, 0);
+        nameRow.addView(addr, addrLp);
+        cAddrViews[slot] = addr;
         TextView value = new TextView(ctx);
         value.setText("—");
         value.setTextSize(13);
@@ -380,10 +377,9 @@ public final class PageTabParams {
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(Ui.dp(ctx, 6), 0, Ui.dp(ctx, 6), 0);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(ctx, 40));
-        lp.setMargins(0, Ui.dp(ctx, 6), 0, 0);
-        header.setLayoutParams(lp);
+        // 头视图必须用 AbsListView.LayoutParams，否则 ListView 布局时 ClassCastException 闪退
+        header.setLayoutParams(new android.widget.AbsListView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(ctx, 40)));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xF5FFFFFF);
         bg.setCornerRadius(Ui.dp(ctx, 12));
@@ -736,8 +732,86 @@ public final class PageTabParams {
         });
     }
 
+    /** 点 C/D 组参数项 → 弹玻璃编辑框，确认后写单个地址 C[(g-1)*16+slot]。 */
+    private void editGroupItem(final int slot) {
+        if (!session.isConnected()) {
+            Ui.toast(ctx, "尚未连接设备，请先在设置中连接");
+            return;
+        }
+        LinearLayout body = new LinearLayout(ctx);
+        body.setOrientation(LinearLayout.VERTICAL);
+        TextView title = Ui.secondary(ctx, cNames[slot] + " · C["
+                + ((group - 1) * C_SLOT_COUNT + slot) + "]", 12);
+        title.setTextColor(0xFF1D1D1F);
+        body.addView(title);
+        final EditText et = new EditText(ctx);
+        et.setSingleLine(true);
+        et.setBackgroundResource(R.drawable.bg_input);
+        et.setPadding(Ui.dp(ctx, 10), 0, Ui.dp(ctx, 10), 0);
+        et.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
+                | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+                | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);
+        et.setTextSize(14);
+        et.setTextColor(0xFF1D1D1F);
+        et.setSelectAllOnFocus(true);
+        et.setText(cValues[slot] == null ? "" : Ui.trimNum(cValues[slot]));
+        LinearLayout.LayoutParams etLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(ctx, 40));
+        etLp.setMargins(0, Ui.dp(ctx, 10), 0, 0);
+        body.addView(et, etLp);
+
+        final AlertDialog dialog = Ui.showDialog(ctx, body);
+        LinearLayout buttons = new LinearLayout(ctx);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams btnRowLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        btnRowLp.setMargins(0, Ui.dp(ctx, 14), 0, 0);
+        body.addView(buttons, btnRowLp);
+        final Button cancel = Ui.secondaryButton(ctx, "取消");
+        buttons.addView(cancel, new LinearLayout.LayoutParams(0, Ui.dp(ctx, 40), 1f));
+        final Button ok = Ui.primary(ctx, "写入");
+        LinearLayout.LayoutParams okLp = new LinearLayout.LayoutParams(0, Ui.dp(ctx, 40), 1f);
+        okLp.setMargins(Ui.dp(ctx, 8), 0, 0, 0);
+        buttons.addView(ok, okLp);
+
+        cancel.setOnClickListener(v -> {
+            if (ok.isEnabled()) dialog.dismiss();
+        });
+        ok.setOnClickListener(v -> {
+            Double value = Ui.parseNumber(et.getText().toString());
+            if (value == null) {
+                Ui.toast(ctx, "请输入有效数值");
+                return;
+            }
+            ok.setText("写入中…");
+            ok.setEnabled(false);
+            cancel.setEnabled(false);
+            final int index = (group - 1) * C_SLOT_COUNT + slot;
+            session.write("C", index, value, (okCount, msg) -> {
+                if (destroyed) return;
+                if (okCount > 0) {
+                    cValues[slot] = value;
+                    refreshGroupValues();
+                    Ui.toast(ctx, "已写入 C[" + index + "] = " + Ui.trimNum(value) + "（未自动套用）");
+                    dialog.dismiss();
+                } else {
+                    ok.setText("写入");
+                    ok.setEnabled(true);
+                    cancel.setEnabled(true);
+                    Ui.toast(ctx, "写入失败：" + msg);
+                }
+            });
+        });
+        dialog.show();
+    }
+
     private void refreshGroupValues() {
         tvGroupTitle.setText("C/D 组 " + group + " 参数值");
+        for (int i = 0; i < C_SLOT_COUNT; i++) {
+            if (cAddrViews[i] != null) {
+                cAddrViews[i].setText("C[" + ((group - 1) * C_SLOT_COUNT + i) + "]");
+            }
+        }
         for (int i = 0; i < C_SLOT_COUNT; i++) {
             cValueViews[i].setText(Ui.trimNum(cValues[i]));
         }
@@ -749,27 +823,6 @@ public final class PageTabParams {
     }
 
     // ------------------------------------------------------------------ 总长度
-
-    private void writeTotal() {
-        if (!session.isConnected()) {
-            Ui.toast(ctx, "尚未连接设备，请先在设置中连接");
-            return;
-        }
-        Double v = Ui.parseNumber(etTotal.getText().toString());
-        if (v == null) {
-            Ui.toast(ctx, "请输入有效的极片总长度");
-            return;
-        }
-        session.write(session.tagA(), TOTAL_INDEX, v, (okCount, msg) -> {
-            if (destroyed) return;
-            if (okCount > 0) {
-                totalDirty = false;
-                Ui.toast(ctx, "极片总长度已写入 " + Ui.trimNum(v) + " mm（未自动套用）");
-            } else {
-                Ui.toast(ctx, "写入失败：" + msg);
-            }
-        });
-    }
 
     // ------------------------------------------------------------------ 行读写
 
@@ -887,7 +940,7 @@ public final class PageTabParams {
             if (value != null) {
                 if (index == SEGMENT_INDEX) {
                     tvSegment.setText("段数 " + tagA + "[" + index + "]：" + Ui.trimNum(value));
-                } else if (index == TOTAL_INDEX && !totalDirty) {
+                } else if (index == TOTAL_INDEX) {
                     etTotal.setText(Ui.trimNum(value));
                 }
             }
@@ -1018,7 +1071,6 @@ public final class PageTabParams {
             m.paramText = "";
         }
         if (adapter != null) adapter.notifyDataSetChanged();
-        totalDirty = false;
         if (etTotal != null) {
             Double v = session.cached(session.tagA(), TOTAL_INDEX);
             etTotal.setText(v == null ? "" : Ui.trimNum(v));

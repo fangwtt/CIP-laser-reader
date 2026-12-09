@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CIP激光通讯</string>
+    <string name="title">CIP激光通讯</string>
+    <string name="status_idle">未连接</string>
+    <string name="status_connecting">连接中</string>
+    <string name="status_connected">已连接</string>
+    <string name="status_error">错误</string>
+    <string name="connect">连接</string>
+    <string name="disconnect">断开</string>
+    <string name="apply">套用</string>
+    <string name="read_page">读取本页</string>
+    <string name="batch_read">批量读取</string>
+    <string name="write_page">写入本页</string>
+    <string name="batch_write">批量写入</string>
+    <string name="no_value">—</string>
+    <string name="tab_home">首页</string>
+    <string name="tab_laser">激光参数</string>
+    <string name="tab_pole">极耳极片</string>
+    <string name="tab_recipe">配方</string>
+    <string name="tab_settings">设置</string>
+    <string name="disconnected_paused">未连接，暂停采集</string>
+</resources>
