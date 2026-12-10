@@ -1,8 +1,6 @@
 package com.dsh.cipreader.core.cip
 
 import kotlinx.cinterop.CPointerVar
-import kotlinx.cinterop.IntVar
-import kotlinx.cinterop.UIntVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
@@ -14,9 +12,6 @@ import kotlinx.cinterop.sizeOf
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 import platform.posix.AF_INET
-import platform.posix.IPPROTO_TCP
-import platform.posix.SO_KEEPALIVE
-import platform.posix.TCP_NODELAY
 import platform.posix.SOCK_STREAM
 import platform.posix.SOL_SOCKET
 import platform.posix.SO_RCVTIMEO
@@ -46,6 +41,7 @@ import platform.posix.timeval
 @OptIn(ExperimentalForeignApi::class)
 actual class CipSocket actual constructor(private val host: String, private val port: Int) {
     private var fd: Int = -1
+    private val outBuf = ArrayList<ByteArray>()
 
     actual fun connect(timeoutMs: Int) {
         if (fd >= 0) return
@@ -64,13 +60,6 @@ actual class CipSocket actual constructor(private val host: String, private val 
                 throw CipException("socket 创建失败")
             }
             fd = s
-            // 与 Android 端对齐：关 Nagle、开 KeepAlive（否则 PLC 可能因收帧延迟断开）
-            val one = alloc<IntVar>()
-            one.value = 1
-            val intLen = alloc<UIntVar>()
-            intLen.value = sizeOf<Int>().toUInt()
-            setsockopt(s, IPPROTO_TCP, TCP_NODELAY, one.ptr, intLen.ptr)
-            setsockopt(s, SOL_SOCKET, SO_KEEPALIVE, one.ptr, intLen.ptr)
             val tv = alloc<timeval>()
             tv.tv_sec = (timeoutMs / 1000).toLong()
             tv.tv_usec = (timeoutMs % 1000) * 1000
@@ -111,20 +100,31 @@ actual class CipSocket actual constructor(private val host: String, private val 
         }
     }
 
+    /** 与 Android BufferedOutputStream 对齐：先攒缓冲，flush 时一次性发整帧。 */
     actual fun write(bytes: ByteArray) {
         if (fd < 0) throw CipException("尚未连接")
-        var off = 0
-        while (off < bytes.size) {
-            val n = bytes.usePinned { pinned ->
-                send(fd, pinned.addressOf(off), (bytes.size - off).convert(), 0).toInt()
-            }
-            if (n <= 0) throw CipException("发送失败（连接已断开）")
-            off += n
-        }
+        outBuf.add(bytes.copyOf())
     }
 
     actual fun flush() {
-        // POSIX 套接字无用户态缓冲
+        if (fd < 0) throw CipException("尚未连接")
+        if (outBuf.isEmpty()) return
+        val total = outBuf.sumOf { it.size }
+        val all = ByteArray(total)
+        var off = 0
+        for (b in outBuf) {
+            b.copyInto(all, off)
+            off += b.size
+        }
+        outBuf.clear()
+        var sent = 0
+        while (sent < total) {
+            val n = all.usePinned { pinned ->
+                send(fd, pinned.addressOf(sent), (total - sent).convert(), 0).toInt()
+            }
+            if (n <= 0) throw CipException("发送失败（连接已断开）")
+            sent += n
+        }
     }
 
     actual fun close() {
