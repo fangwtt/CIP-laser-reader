@@ -2,6 +2,7 @@ package com.dsh.cipreader.core.cip
 
 import kotlinx.cinterop.CPointerVar
 import kotlinx.cinterop.IntVar
+import kotlinx.cinterop.UIntVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
@@ -66,8 +67,10 @@ actual class CipSocket actual constructor(private val host: String, private val 
             // 与 Android 端对齐：关 Nagle、开 KeepAlive（否则 PLC 可能因收帧延迟断开）
             val one = alloc<IntVar>()
             one.value = 1
-            setsockopt(s, IPPROTO_TCP, TCP_NODELAY, one.ptr, sizeOf<Int>().convert())
-            setsockopt(s, SOL_SOCKET, SO_KEEPALIVE, one.ptr, sizeOf<Int>().convert())
+            val intLen = alloc<UIntVar>()
+            intLen.value = sizeOf<Int>().toUInt()
+            setsockopt(s, IPPROTO_TCP, TCP_NODELAY, one.ptr, intLen.ptr)
+            setsockopt(s, SOL_SOCKET, SO_KEEPALIVE, one.ptr, intLen.ptr)
             val tv = alloc<timeval>()
             tv.tv_sec = (timeoutMs / 1000).toLong()
             tv.tv_usec = (timeoutMs % 1000) * 1000
