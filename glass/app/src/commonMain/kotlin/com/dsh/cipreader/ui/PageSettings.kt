@@ -246,7 +246,7 @@ fun SettingsPage(appState: AppState, session: CipSession, backdrop: Backdrop) {
                     )
                 }
                 Text(
-                    "v5.2",
+                    "v5.3",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = Tokens.AccentDark
