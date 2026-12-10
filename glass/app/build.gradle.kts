@@ -80,8 +80,8 @@ android {
         applicationId = "com.dsh.cipreader"
         minSdk = 24
         targetSdk = 35
-        versionCode = 24
-        versionName = "5.1"
+        versionCode = 25
+        versionName = "5.2"
         resConfigs("zh", "en")
     }
 

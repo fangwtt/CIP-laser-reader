@@ -749,13 +749,13 @@ private fun TableCard(
                 "全选本页",
                 fontSize = 11.sp,
                 color = Tokens.TextSecondary,
-                modifier = Modifier.weight(0.16f)
+                modifier = Modifier.weight(0.14f)
             )
             Text(
                 "地址",
                 fontSize = 11.sp,
                 color = Tokens.TextSecondary,
-                modifier = Modifier.weight(0.16f),
+                modifier = Modifier.weight(0.28f),
                 textAlign = TextAlign.Center
             )
             Text(
@@ -806,24 +806,24 @@ private fun TableCard(
                     modifier = Modifier.weight(0.16f)
                 )
                 Text(
-                    "A[${lenIdx(n)}]",
+                    "A[${lenIdx(n)}]/A[${paramIdx(n)}]",
                     fontSize = 9.sp,
                     color = Tokens.TextMuted,
-                    modifier = Modifier.weight(0.16f),
+                    modifier = Modifier.weight(0.28f),
                     textAlign = TextAlign.Center
                 )
                 Text(
                     Ui.valueText(lenVal, "mm"),
                     fontSize = 12.sp,
                     color = if (dirtyLen.containsKey(n)) Tokens.AccentDark else Tokens.TextPrimary,
-                    modifier = Modifier.weight(0.34f),
+                    modifier = Modifier.weight(0.32f),
                     textAlign = TextAlign.End
                 )
                 Text(
                     Ui.valueText(paramVal, "1~100"),
                     fontSize = 12.sp,
                     color = if (dirtyParam.containsKey(n)) Tokens.AccentDark else Tokens.TextPrimary,
-                    modifier = Modifier.weight(0.30f),
+                    modifier = Modifier.weight(0.22f),
                     textAlign = TextAlign.End
                 )
             }

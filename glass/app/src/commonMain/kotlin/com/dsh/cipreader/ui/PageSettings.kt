@@ -176,48 +176,6 @@ fun SettingsPage(appState: AppState, session: CipSession, backdrop: Backdrop) {
             }
         }
 
-        // 操作日志
-        GlassCard(backdrop = backdrop, title = "操作日志", subtitle = "读写/连接记录（最近 300 条）") {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .height(170.dp)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                val lines = logLines.takeLast(80).reversed()
-                if (lines.isEmpty()) {
-                    Text("暂无日志", fontSize = 11.sp, color = Tokens.TextMuted)
-                } else {
-                    lines.forEach { line ->
-                        Text(line, fontSize = 10.sp, color = Tokens.TextSecondary)
-                    }
-                }
-            }
-            Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                GlassButton(backdrop, "导出 TXT", primary = false, modifier = Modifier.weight(1f)) {
-                    val ok = saveToDownloads(
-                        "cip日志_" + fileTimestamp() + ".txt",
-                        logLines.joinToString("\n")
-                    )
-                    appState.toast(if (ok) "日志已导出到 Download/DSH-Go" else "导出失败")
-                }
-                GlassButton(backdrop, "导出 CSV", primary = false, modifier = Modifier.weight(1f)) {
-                    val csv = StringBuilder("时间,内容\n")
-                    logLines.forEach { line ->
-                        csv.append('"').append(line.replace("\"", "\"\"")).append("\"\n")
-                    }
-                    val ok = saveToDownloads(
-                        "cip日志_" + fileTimestamp() + ".csv",
-                        csv.toString()
-                    )
-                    appState.toast(if (ok) "日志已导出到 Download/DSH-Go" else "导出失败")
-                }
-            }
-        }
-
         // 连接设置
         GlassCard(backdrop = backdrop, title = "连接设置") {
             OutlinedTextField(
@@ -288,11 +246,53 @@ fun SettingsPage(appState: AppState, session: CipSession, backdrop: Backdrop) {
                     )
                 }
                 Text(
-                    "v5.0",
+                    "v5.2",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = Tokens.AccentDark
                 )
+            }
+        }
+
+        // 操作日志
+        GlassCard(backdrop = backdrop, title = "操作日志", subtitle = "读写/连接记录（最近 300 条）") {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .height(170.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                val lines = logLines.takeLast(80).reversed()
+                if (lines.isEmpty()) {
+                    Text("暂无日志", fontSize = 11.sp, color = Tokens.TextMuted)
+                } else {
+                    lines.forEach { line ->
+                        Text(line, fontSize = 10.sp, color = Tokens.TextSecondary)
+                    }
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                GlassButton(backdrop, "导出 TXT", primary = false, modifier = Modifier.weight(1f)) {
+                    val ok = saveToDownloads(
+                        "cip日志_" + fileTimestamp() + ".txt",
+                        logLines.joinToString("\n")
+                    )
+                    appState.toast(if (ok) "日志已导出到 Download/DSH-Go" else "导出失败")
+                }
+                GlassButton(backdrop, "导出 CSV", primary = false, modifier = Modifier.weight(1f)) {
+                    val csv = StringBuilder("时间,内容\n")
+                    logLines.forEach { line ->
+                        csv.append('"').append(line.replace("\"", "\"\"")).append("\"\n")
+                    }
+                    val ok = saveToDownloads(
+                        "cip日志_" + fileTimestamp() + ".csv",
+                        csv.toString()
+                    )
+                    appState.toast(if (ok) "日志已导出到 Download/DSH-Go" else "导出失败")
+                }
             }
         }
 
