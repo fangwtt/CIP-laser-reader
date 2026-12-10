@@ -15,11 +15,17 @@ import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSNumber
 import platform.Foundation.NSRecursiveLock
+import platform.Foundation.NSURL
+import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.NSString
+import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.NSUserDefaults
 import platform.posix.fclose
 import platform.posix.fopen
 import platform.posix.fread
 import platform.posix.fseek
+import platform.UIKit.UIActivityViewController
+import platform.UIKit.UIApplication
 import platform.posix.ftell
 
 /**
@@ -108,4 +114,24 @@ actual fun fileTimestamp(): String = formatDate("yyyyMMdd_HHmmss")
 
 actual fun logTime(): String = formatDate("HH:mm:ss")
 
-actual fun saveToDownloads(fileName: String, content: String): Boolean = false
+/** 导出：写临时文件后弹系统分享面板（可存到「文件」/隔空投送等）。 */
+@OptIn(ExperimentalForeignApi::class, kotlinx.cinterop.BetaInteropApi::class)
+actual fun saveToDownloads(fileName: String, content: String): Boolean {
+    try {
+        val tmpDir = NSTemporaryDirectory()
+        val path = tmpDir + "/" + fileName
+        val data = (content as NSString).dataUsingEncoding(NSUTF8StringEncoding) ?: return false
+        if (!data.writeToFile(path, atomically = true)) return false
+        val url = NSURL.fileURLWithPath(path)
+        val share = UIActivityViewController(activityItems = listOf(url), applicationActivities = null)
+        val window = UIApplication.sharedApplication.keyWindow
+        var presenter = window?.rootViewController
+        while (presenter?.presentedViewController != null) {
+            presenter = presenter.presentedViewController
+        }
+        presenter?.presentViewController(share, animated = true, completion = null)
+        return true
+    } catch (t: Throwable) {
+        return false
+    }
+}
