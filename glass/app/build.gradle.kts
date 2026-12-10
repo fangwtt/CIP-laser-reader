@@ -12,6 +12,10 @@ kotlin {
 
     androidTarget()
 
+    sourceSets.getByName("androidUnitTest").dependencies {
+        implementation("junit:junit:4.13.2")
+    }
+
     // iOS 目标：本机为 Linux 无法编译（K/N 将 iOS 目标限定在 macOS host），
     // 由 GitHub Actions（macos-15）执行 :app:linkReleaseFrameworkIosArm64 验证。
     listOf(
