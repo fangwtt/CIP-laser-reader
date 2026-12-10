@@ -1,5 +1,6 @@
 package com.dsh.cipreader
 
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeUIViewController
 import com.dsh.cipreader.ui.CipApp
 import platform.UIKit.UIViewController
@@ -14,6 +15,7 @@ import platform.UIKit.UIViewController
  * 露出 SwiftUI ZStack 底层的原生液态玻璃（iOS 26+/27 .glassEffect）。
  * CipApp 根背景见 BackdropScene（useNativeGlass=true 时只画极淡白雾）。
  */
+@OptIn(ExperimentalComposeUiApi::class)
 fun MainViewController(): UIViewController = ComposeUIViewController(
     configure = {
         opaque = false
