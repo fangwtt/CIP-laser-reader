@@ -1,6 +1,7 @@
 package com.dsh.cipreader.core.cip
 
 import kotlinx.cinterop.CPointerVar
+import kotlinx.cinterop.IntVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
@@ -12,6 +13,9 @@ import kotlinx.cinterop.sizeOf
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 import platform.posix.AF_INET
+import platform.posix.IPPROTO_TCP
+import platform.posix.SO_KEEPALIVE
+import platform.posix.TCP_NODELAY
 import platform.posix.SOCK_STREAM
 import platform.posix.SOL_SOCKET
 import platform.posix.SO_RCVTIMEO
@@ -59,6 +63,11 @@ actual class CipSocket actual constructor(private val host: String, private val 
                 throw CipException("socket 创建失败")
             }
             fd = s
+            // 与 Android 端对齐：关 Nagle、开 KeepAlive（否则 PLC 可能因收帧延迟断开）
+            val one = alloc<IntVar>()
+            one.value = 1
+            setsockopt(s, IPPROTO_TCP, TCP_NODELAY, one.ptr, sizeOf<Int>().convert())
+            setsockopt(s, SOL_SOCKET, SO_KEEPALIVE, one.ptr, sizeOf<Int>().convert())
             val tv = alloc<timeval>()
             tv.tv_sec = (timeoutMs / 1000).toLong()
             tv.tv_usec = (timeoutMs % 1000) * 1000
