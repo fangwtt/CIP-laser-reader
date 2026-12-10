@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
 /**
  * 设置（内嵌页，底栏保持可见）：
  * 使用者分级（读 A[8]）、激光数量 1~8 chips（改后刷新顶部 chips 并静默重连）、
- * IP/端口/模式/保存/测试连接、关于 v4.9。
+ * IP/端口/模式/保存/测试连接、关于 v5.0。
  */
 @Composable
 fun SettingsPage(appState: AppState, session: CipSession, backdrop: Backdrop) {
@@ -288,7 +288,7 @@ fun SettingsPage(appState: AppState, session: CipSession, backdrop: Backdrop) {
                     )
                 }
                 Text(
-                    "v4.9",
+                    "v5.0",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = Tokens.AccentDark

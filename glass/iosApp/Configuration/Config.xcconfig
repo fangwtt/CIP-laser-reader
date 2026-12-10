@@ -1,3 +1,8 @@
 TEAM_ID=
 BUNDLE_ID=com.dsh.cipreader.CipLaserReader
 APP_NAME=CIP激光通讯
+// 主屏显示名（Info.plist 引用 $(APP_DISPLAY_NAME)）
+APP_DISPLAY_NAME=CIP激光通讯
+// 版本（与 Android versionName/versionCode 对齐，v5.0 = build 5）
+MARKETING_VERSION=5.0
+CURRENT_PROJECT_VERSION=5

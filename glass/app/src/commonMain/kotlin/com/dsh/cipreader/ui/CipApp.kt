@@ -4,8 +4,10 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -85,7 +88,16 @@ fun CipApp() {
 
     val backdrop = rememberCipBackdrop()
 
-    Box(
+    // 五个页签（宽屏侧栏与窄屏底栏共用）
+    val tabs = listOf(
+        TabItem("首页", AppIcons.Home),
+        TabItem("激光参数", AppIcons.Laser),
+        TabItem("极耳极片", AppIcons.Pole),
+        TabItem("配方", AppIcons.Recipe),
+        TabItem("设置", AppIcons.Settings)
+    )
+
+    BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .drawBackdrop(
@@ -94,6 +106,8 @@ fun CipApp() {
                 effects = {}
             )
     ) {
+        // iPhone Duo 展开态 / 平板：可用宽度 ≥ 700dp 时切换宽屏双栏布局
+        val wide = maxWidth >= 700.dp
         Column(
             Modifier
                 .fillMaxSize()
@@ -101,28 +115,70 @@ fun CipApp() {
                 .navigationBarsPadding()
         ) {
             TopBar(appState, session, backdrop)
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                when (appState.page) {
-                    0 -> HomePage(appState, session, backdrop)
-                    1 -> LaserParamsPage(appState, session, backdrop)
-                    2 -> PolePage(appState, session, backdrop)
-                    3 -> RecipePage(appState, session, backdrop)
-                    else -> SettingsPage(appState, session, backdrop)
+            if (wide) {
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    WideNavPanel(appState, backdrop, tabs)
+                    Box(Modifier.weight(1f).fillMaxHeight().padding(start = 10.dp)) {
+                        PageContent(appState, session, backdrop)
+                    }
                 }
+            } else {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    PageContent(appState, session, backdrop)
+                }
+                GlassBottomBar(
+                    selectedIndex = appState.page,
+                    onTabSelected = { appState.selectPage(it) },
+                    backdrop = backdrop,
+                    tabs = tabs,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)
+                )
             }
-            GlassBottomBar(
-                selectedIndex = appState.page,
-                onTabSelected = { appState.selectPage(it) },
-                backdrop = backdrop,
-                tabs = listOf(
-                    TabItem("首页", AppIcons.Home),
-                    TabItem("激光参数", AppIcons.Laser),
-                    TabItem("极耳极片", AppIcons.Pole),
-                    TabItem("配方", AppIcons.Recipe),
-                    TabItem("设置", AppIcons.Settings)
-                ),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)
-            )
+        }
+    }
+}
+
+/** 当前页签对应的页面内容（宽窄屏共用）。 */
+@Composable
+private fun PageContent(appState: AppState, session: CipSession, backdrop: com.kashif_e.backdrop.Backdrop) {
+    when (appState.page) {
+        0 -> HomePage(appState, session, backdrop)
+        1 -> LaserParamsPage(appState, session, backdrop)
+        2 -> PolePage(appState, session, backdrop)
+        3 -> RecipePage(appState, session, backdrop)
+        else -> SettingsPage(appState, session, backdrop)
+    }
+}
+
+/** 宽屏（≥700dp）左侧 200dp 竖排导航：五个 GlassPill 页签，选中高亮，复用 selectPage。 */
+@Composable
+private fun WideNavPanel(
+    appState: AppState,
+    backdrop: com.kashif_e.backdrop.Backdrop,
+    tabs: List<TabItem>
+) {
+    GlassSurface(
+        backdrop = backdrop,
+        modifier = Modifier.width(200.dp).fillMaxHeight()
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            tabs.forEachIndexed { index, item ->
+                GlassPill(
+                    backdrop = backdrop,
+                    text = item.label,
+                    modifier = Modifier.fillMaxWidth(),
+                    selected = index == appState.page,
+                    onClick = { appState.selectPage(index) }
+                )
+            }
         }
     }
 }

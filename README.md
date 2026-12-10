@@ -2,7 +2,7 @@
 
 激光切割机参数工具（EtherNet/IP CIP 协议，只用文档的 CIP 地址，不用 Modbus）。
 
-- 最新版：**v4.9**（Android）
+- 最新版：**v5.0**（Android + iOS 双端同步发版）
 - Release 下载：https://github.com/fangwtt/CIP-laser-reader/releases
 
 ## 架构
@@ -14,8 +14,12 @@
 - **协议层**：EtherNet/IP CIP（RegisterSession / Forward Open / ReadTag / WriteTag）。
   **设备专用索引段：`0x29 + 00 + 16位小端`**（标准格式是值在前填充在后，勿改）。
 
-## v4.9 功能
+## v5.0 功能
 
+- 双端发版：Android（versionCode 23 / versionName 5.0）与 iOS（MARKETING_VERSION 5.0）同版本
+- iOS 收尾：主屏显示名「CIP激光通讯」、.app 产物名 CipLaserReader.app、Compose 铺满安全区（去上下白边）
+- iOS 26+/27 原生液态玻璃背景（`.glassEffect(.regular)`，旧版回退 ultraThinMaterial 模糊），Compose 根背景透明透出系统玻璃
+- iPhone Duo 展开态 / 平板自适应：可用宽度 ≥ 700dp 时切换宽屏双栏（左侧 200dp 竖排玻璃页签 + 右侧内容），窄屏维持底部五页签
 - 首页：功率% / 频率kHz / 流水线速度m/min 三条独立趋势曲线（180 点环形缓冲，采集间隔 1/2/5/10s）
 - 激光参数：极耳顶部(A)/箔材(B)/削薄(C)/基材(D)/直线(E)/定位孔 玻璃分组卡片 + 切割示意图
 - 极耳极片：极耳示意图、C/D 参数组 1~100（切组/切C/D 自动读）、极耳间距 L1~L140（翻页/切激光自动读）、段数 A[255]/起始段数 A[418]/总段长修改量 A[439]
@@ -37,17 +41,23 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-arm64
   aapt2 覆盖（`android.aapt2FromMavenOverride=/opt/aapt2/aapt2`）。**在 x86_64 电脑上构建请删掉这一行。**
 - 产物：`glass/app/build/outputs/apk/release/app-release.apk`（签名密钥 `glass/keystore/release.jks`）。
 
-## iOS（开发中）
+## iOS
 
 - 无 Mac 方案：GitHub Actions `macos-15` 云端构建未签名 IPA
   （`.github/workflows/ios.yml`），下载后用 AltStore / Sideloadly + 免费 Apple ID 自签安装（7 天续签）。
-- `glass/iosApp/` 是 KMP 模板 Xcode 工程；CIP 网络层 iOS actual 用 NWConnection。
+- `glass/iosApp/` 是 KMP 模板 Xcode 工程（KMP-App-Template 风格：iOSApp.swift / ContentView.swift /
+  GlassBackground.swift / Info.plist / Config.xcconfig / project.pbxproj）；CIP 网络层 iOS actual 用 NWConnection。
+- 版本与显示名：Config.xcconfig 的 `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` 与
+  `APP_DISPLAY_NAME=CIP激光通讯`；PRODUCT_NAME=CipLaserReader（.app 名为 CipLaserReader.app）。
+- iOS 26+/27 原生液态玻璃：`GlassBackground.swift` 用 `.glassEffect(.regular)`，
+  旧 iOS 回退 `UIBlurEffect(.systemUltraThinMaterial)`；Compose 侧 `useNativeGlass`（iosMain=true）
+  让根背景只画极淡白雾，玻璃卡片照常。系统玻璃只在 iOS 26+ 真机完全可见，CI 只保证编译。
 
 ## 目录说明
 
 | 目录 | 内容 |
 |---|---|
-| `glass/` | 当前双端工程（KMP + Compose，v4.9） |
+| `glass/` | 当前双端工程（KMP + Compose，v5.0） |
 | `app/` | 早期纯 Android View 工程（已被 glass/ 取代，保留作参考） |
 | `webapp/` | React + liquid-glass Web 版（设计参考，已不用于安卓） |
 | `ios/` | 早期 WKWebView 壳骨架（已被 KMP 方案取代） |
