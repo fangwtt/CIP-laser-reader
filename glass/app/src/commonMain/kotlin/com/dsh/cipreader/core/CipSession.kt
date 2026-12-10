@@ -250,9 +250,11 @@ class CipSession {
                     postSample(cb, power, freq, speed)
                     return@launch
                 }
-                power = readOne(c, tagA, 421)
-                freq = readOne(c, tagA, 2)
-                speed = readOne(c, tagA, 0)
+                // 首页采集：功率 A[n][448]、频率 A[n][449]、速度 A[n][451]（mm/s → m/min = ×60/1000）
+                power = readOne(c, tagA, 448)
+                freq = readOne(c, tagA, 449)
+                val mmPerSec = readOne(c, tagA, 451)
+                speed = mmPerSec?.let { it * 60.0 / 1000.0 }
             } catch (_: Throwable) {
             }
             postSample(cb, power, freq, speed)
