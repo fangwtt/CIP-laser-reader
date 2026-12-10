@@ -1,6 +1,7 @@
 package com.dsh.cipreader.core.cip
 
 import kotlinx.cinterop.CPointerVar
+import kotlinx.cinterop.IntVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
@@ -11,6 +12,7 @@ import kotlinx.cinterop.ptr
 import kotlinx.cinterop.sizeOf
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
+import kotlinx.cinterop.UIntVar
 import platform.posix.AF_INET
 import platform.posix.SOCK_STREAM
 import platform.posix.SOL_SOCKET
@@ -18,7 +20,18 @@ import platform.posix.SO_RCVTIMEO
 import platform.posix.SO_SNDTIMEO
 import platform.posix.addrinfo
 import platform.posix.close
+import platform.posix.EINPROGRESS
+import platform.posix.F_GETFL
+import platform.posix.F_SETFL
+import platform.posix.O_NONBLOCK
+import platform.posix.POLLOUT
+import platform.posix.SO_ERROR
 import platform.posix.connect
+import platform.posix.errno
+import platform.posix.fcntl
+import platform.posix.getsockopt
+import platform.posix.poll
+import platform.posix.pollfd
 import platform.posix.freeaddrinfo
 import platform.posix.getaddrinfo
 import platform.posix.memset
@@ -55,9 +68,29 @@ actual class CipSocket actual constructor(private val host: String, private val 
             tv.tv_usec = (timeoutMs % 1000) * 1000
             setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, tv.ptr, sizeOf<timeval>().convert())
             setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, tv.ptr, sizeOf<timeval>().convert())
+
+            // 非阻塞 connect + poll 超时（阻塞 connect 在 iOS 上可能无限挂起）
+            val flags = fcntl(s, F_GETFL)
+            fcntl(s, F_SETFL, flags or O_NONBLOCK)
             val r = connect(s, info.ai_addr, info.ai_addrlen)
             freeaddrinfo(info.ptr)
-            if (r != 0) {
+            var ok = r == 0
+            if (!ok && errno == EINPROGRESS) {
+                val pfd = alloc<pollfd>()
+                pfd.fd = s
+                pfd.events = POLLOUT.convert()
+                pfd.revents = 0
+                val pr = poll(pfd.ptr, 1u, timeoutMs)
+                if (pr > 0 && (pfd.revents and POLLOUT.convert()) != 0) {
+                    val errv = alloc<IntVar>()
+                    val len = alloc<UIntVar>()
+                    len.value = sizeOf<Int>().toUInt()
+                    getsockopt(s, SOL_SOCKET, SO_ERROR, errv.ptr, len.ptr)
+                    ok = errv.value == 0
+                }
+            }
+            fcntl(s, F_SETFL, flags)
+            if (!ok) {
                 closeQuiet()
                 throw CipException("连接超时或拒绝（$host:$port）")
             }
