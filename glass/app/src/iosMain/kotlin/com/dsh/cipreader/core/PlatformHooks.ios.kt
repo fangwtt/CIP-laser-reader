@@ -17,12 +17,11 @@ import platform.Foundation.NSNumber
 import platform.Foundation.NSRecursiveLock
 import platform.Foundation.NSURL
 import platform.Foundation.NSTemporaryDirectory
-import platform.Foundation.NSString
-import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.NSUserDefaults
 import platform.posix.fclose
 import platform.posix.fopen
 import platform.posix.fread
+import platform.posix.fwrite
 import platform.posix.fseek
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
@@ -114,14 +113,20 @@ actual fun fileTimestamp(): String = formatDate("yyyyMMdd_HHmmss")
 
 actual fun logTime(): String = formatDate("HH:mm:ss")
 
-/** 导出：写临时文件后弹系统分享面板（可存到「文件」/隔空投送等）。 */
+/** 导出：写临时文件（POSIX）后弹系统分享面板（可存到「文件」/隔空投送等）。 */
 @OptIn(ExperimentalForeignApi::class, kotlinx.cinterop.BetaInteropApi::class)
 actual fun saveToDownloads(fileName: String, content: String): Boolean {
     try {
         val tmpDir = NSTemporaryDirectory()
         val path = tmpDir + "/" + fileName
-        val data = (content as NSString).dataUsingEncoding(NSUTF8StringEncoding) ?: return false
-        if (!data.writeToFile(path, atomically = true)) return false
+        val bytes = content.encodeToByteArray()
+        memScoped {
+            val f = fopen(path, "wb") ?: return false
+            bytes.usePinned { pinned ->
+                fwrite(pinned.addressOf(0), 1u, bytes.size.toULong(), f)
+            }
+            fclose(f)
+        }
         val url = NSURL.fileURLWithPath(path)
         val share = UIActivityViewController(activityItems = listOf(url), applicationActivities = null)
         val window = UIApplication.sharedApplication.keyWindow

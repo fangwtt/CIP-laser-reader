@@ -1,7 +1,6 @@
 package com.dsh.cipreader.core.cip
 
 import kotlinx.cinterop.CPointerVar
-import kotlinx.cinterop.IntVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
@@ -12,7 +11,6 @@ import kotlinx.cinterop.ptr
 import kotlinx.cinterop.sizeOf
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
-import kotlinx.cinterop.UIntVar
 import platform.posix.AF_INET
 import platform.posix.SOCK_STREAM
 import platform.posix.SOL_SOCKET
@@ -25,11 +23,9 @@ import platform.posix.F_GETFL
 import platform.posix.F_SETFL
 import platform.posix.O_NONBLOCK
 import platform.posix.POLLOUT
-import platform.posix.SO_ERROR
 import platform.posix.connect
 import platform.posix.errno
 import platform.posix.fcntl
-import platform.posix.getsockopt
 import platform.posix.poll
 import platform.posix.pollfd
 import platform.posix.freeaddrinfo
@@ -81,13 +77,7 @@ actual class CipSocket actual constructor(private val host: String, private val 
                 pfd.events = POLLOUT.convert()
                 pfd.revents = 0
                 val pr = poll(pfd.ptr, 1u, timeoutMs)
-                if (pr > 0 && (pfd.revents and POLLOUT.convert()) != 0) {
-                    val errv = alloc<IntVar>()
-                    val len = alloc<UIntVar>()
-                    len.value = sizeOf<Int>().toUInt()
-                    getsockopt(s, SOL_SOCKET, SO_ERROR, errv.ptr, len.ptr)
-                    ok = errv.value == 0
-                }
+                ok = pr > 0 && (pfd.revents.toInt() and POLLOUT) != 0
             }
             fcntl(s, F_SETFL, flags)
             if (!ok) {
