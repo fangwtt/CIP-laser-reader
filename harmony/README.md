@@ -124,3 +124,16 @@ harmony/
 ├── hvigorfile.ts / oh-package.json5
 └── README.md
 ```
+
+## 云端构建（GitHub Actions）· 华为工具链上传说明
+
+云端的 OpenHarmony 公开 SDK 已自动下载，但 **hvigor/ohpm（华为 command-line-tools）需要华为账号下载一次**：
+
+1. 电脑浏览器登录 developer.huawei.com（免费注册即可）
+2. 下载 Linux 版命令行工具包：DevEco Studio 下载页 → 底部「Command Line Tools for HarmonyOS」→ Linux 版
+   （文件名形如 commandline-tools-linux-x64-5.x.x.x.zip）
+3. 打开本仓库 Releases → **Draft a new release** → Tag 填 `toolchain`（标题随意）
+   → 把下载的 zip 作为附件上传 → Publish
+4. 之后每次推送，GitHub Actions 会自动下载该附件并执行 hvigorw 出未签名 HAP
+
+> 上传一次即可，之后升级 DevEco 版本时替换附件。
