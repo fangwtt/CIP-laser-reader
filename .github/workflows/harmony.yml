@@ -1,0 +1,147 @@
+# -----------------------------------------------------------------------------
+# CIP激光通讯 · HarmonyOS 云端构建（OpenHarmony 公开 SDK 出包）
+#
+# 说明：
+# - 本工作流出的是「OpenHarmony 公开 SDK + 未签名」HAP（CIP-laser-reader-v5.3-unsigned.hap）。
+# - 真机安装需在 DevEco Studio 用华为 AGC 证书签名（见 harmony/README.md「真机签名」）。
+# - SDK 镜像来自 https://github.com/openharmony-rs/ohos-sdk/releases（v6.1 分卷 aa/ab）。
+#   若 hvigor 报 "SDK component missing" / SDK 版本与工程 compatibleSdkVersion
+#   "5.0.0(12)" 不匹配（OpenHarmony 6.1 目录无法满足 API 12 组件查找），
+#   把 env.SDK_TAG 换成与 API 12 匹配的镜像 tag（如 v5.1.0 / v5.0.0.1），
+#   同时更新 SDK cache key。
+# - hvigor 发行包不在 npmjs：优先使用华为 command-line-tools（可用仓库 Secret 提供
+#   下载地址），否则尝试用 ohpm 公共仓库安装；两边都不可用时请按报错提示补充。
+# -----------------------------------------------------------------------------
+
+name: Build HAP (OpenHarmony)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - 'harmony/**'
+      - '.github/workflows/harmony.yml'
+
+env:
+  # OpenHarmony 公开 SDK 镜像 tag（aa/ab 分卷，约 2.5GB）
+  SDK_TAG: v6.1
+  # 可选：华为 command-line-tools 镜像（zip，含 hvigor/ohpm）。在仓库 Secrets 配置
+  # COMMAND_LINE_TOOLS_URL 后会自动优先使用，无需登录华为账号即可云端出包。
+  COMMAND_LINE_TOOLS_URL: ${{ secrets.COMMAND_LINE_TOOLS_URL }}
+  HAP_NAME: CIP-laser-reader-v5.3-unsigned
+
+jobs:
+  build-hap:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # ------------------------------------------------------------------ SDK
+      - name: Cache OpenHarmony SDK
+        id: sdk-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/ohos-sdk
+          key: ohos-sdk-${{ env.SDK_TAG }}
+
+      - name: Download OpenHarmony SDK (${{ env.SDK_TAG }})
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        run: |
+          set -e
+          mkdir -p ~/ohos-sdk
+          cd ~/ohos-sdk
+          BASE="https://github.com/openharmony-rs/ohos-sdk/releases/download/$SDK_TAG"
+          echo "Downloading SDK volumes (about 2.5GB, please be patient)..."
+          curl -fL --retry 5 --retry-delay 10 -o sdk.tar.gz.aa "$BASE/ohos-sdk-windows_linux-public.tar.gz.aa"
+          curl -fL --retry 5 --retry-delay 10 -o sdk.tar.gz.ab "$BASE/ohos-sdk-windows_linux-public.tar.gz.ab"
+          # 分卷合并
+          cat sdk.tar.gz.aa sdk.tar.gz.ab > sdk.tar.gz
+          rm -f sdk.tar.gz.aa sdk.tar.gz.ab
+          mkdir -p sdk
+          tar -xzf sdk.tar.gz -C sdk
+          rm -f sdk.tar.gz
+          echo "---- SDK layout ----"
+          ls sdk || true
+          find sdk -maxdepth 3 -type d | head -40 || true
+
+      - name: Set DEVECO_SDK_HOME
+        run: |
+          # 公开镜像解压后一般含 sdk/ 顶层目录；hvigor 需要 DEVECO_SDK_HOME 指向该目录。
+          # 若实际布局不同（如解压直接是各版本子目录），按上一步输出的目录结构调整。
+          echo "DEVECO_SDK_HOME=$HOME/ohos-sdk/sdk" >> "$GITHUB_ENV"
+          echo "SDK home: $HOME/ohos-sdk/sdk"
+
+      # ------------------------------------------------------------- hvigor
+      - name: Prepare hvigor / ohpm
+        shell: bash
+        run: |
+          set -e
+          if [ -n "$COMMAND_LINE_TOOLS_URL" ]; then
+            echo "Downloading Huawei command-line-tools from configured URL..."
+            curl -fL --retry 3 -o /tmp/clt.zip "$COMMAND_LINE_TOOLS_URL"
+            mkdir -p ~/command-line-tools
+            unzip -q -o /tmp/clt.zip -d ~/command-line-tools || true
+            # 华为命令行工具压缩包内通常带 command-line-tools 顶层目录
+            CLT=$(find ~/command-line-tools -maxdepth 3 -type d -name 'hvigor' | head -1)
+            if [ -n "$CLT" ]; then
+              export HVIGOR_HOME="$CLT"
+              echo "HVIGOR_HOME=$CLT" >> "$GITHUB_ENV"
+              echo "Using hvigor from: $CLT"
+            fi
+          fi
+          # 兜底：尝试用 ohpm 公共仓库把 @ohos/hvigor 装进项目 node_modules。
+          # ohpm 随 command-line-tools 分发；若上面未配置镜像，这里跳过，
+          # 最终由 harmony/hvigor/hvigor.js 打印清晰错误信息。
+          if [ -z "$HVIGOR_HOME" ] && command -v ohpm >/dev/null 2>&1; then
+            cd harmony
+            ohpm config set registry https://ohpm.openharmony.cn/ohpm/ || true
+            ohpm install --all || echo "WARN: ohpm install failed, will fall back to bundled hvigor"
+            cd ..
+          fi
+
+      - name: Assemble HAP (release, unsigned)
+        working-directory: harmony
+        run: |
+          ./hvigorw assembleHap --mode module -p product=default -p buildMode=release --no-daemon
+          echo "---- build outputs ----"
+          find entry/build -name '*.hap' | head -20 || true
+
+      - name: Collect HAP artifact
+        shell: bash
+        run: |
+          set -e
+          mkdir -p dist
+          HAP=$(find harmony/entry/build -path '*default/outputs/default/*.hap' | head -1)
+          if [ -z "$HAP" ]; then
+            HAP=$(find harmony/entry/build -name '*.hap' | head -1)
+          fi
+          if [ -z "$HAP" ]; then
+            echo "::error::未找到构建产物 HAP（检查上一步 hvigor 输出）"
+            exit 1
+          fi
+          cp "$HAP" "dist/$HAP_NAME.hap"
+          echo "Artifact: dist/$HAP_NAME.hap"
+          ls -la dist
+
+      - name: Upload HAP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.HAP_NAME }}
+          path: dist/*.hap
+          if-no-files-found: error
+          retention-days: 14
