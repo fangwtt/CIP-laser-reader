@@ -85,18 +85,30 @@ jobs:
           # 若实际布局不同（如解压直接是各版本子目录），按上一步输出的目录结构调整。
           echo "DEVECO_SDK_HOME=$HOME/ohos-sdk/sdk" >> "$GITHUB_ENV"
           echo "SDK home: $HOME/ohos-sdk/sdk"
-          # 工具链一般在解压根下的 linux/ 目录（ohpm、hvigor 等）
-          echo "---- toolchain layout ----"
-          find ~/ohos-sdk/linux -maxdepth 3 | head -40 || true
-          HVIGOR_DIR=$(find ~/ohos-sdk -maxdepth 6 -type d -name 'hvigor' | head -1 || true)
-          if [ -n "$HVIGOR_DIR" ]; then
-            echo "HVIGOR_HOME=$(dirname "$HVIGOR_DIR")" >> "$GITHUB_ENV"
-            echo "HVIGOR_HOME=$(dirname "$HVIGOR_DIR")"
-          fi
-          OHPM_BIN=$(find ~/ohos-sdk -maxdepth 7 -type f -name 'ohpm' | head -1 || true)
-          if [ -n "$OHPM_BIN" ]; then
-            echo "$(dirname "$OHPM_BIN")" >> "$GITHUB_PATH"
-            echo "ohpm at: $OHPM_BIN"
+          echo "---- SDK layout (deeper) ----"
+          find ~/ohos-sdk/sdk -maxdepth 4 -type d | head -50 || true
+          # 华为 command-line-tools（含 hvigor/ohpm）需账号下载一次，
+          # 由仓库 toolchain Release 提供（见 harmony/README.md「云端构建」）
+          mkdir -p ~/command-line-tools
+          if gh release download toolchain --repo "$GITHUB_REPOSITORY" --pattern "commandline-tools-linux-x64*" --dir ~/command-line-tools; then
+            cd ~/command-line-tools
+            for z in commandline-tools-linux-x64*.tar.gz commandline-tools-linux-x64*.zip; do
+              [ -f "$z" ] || continue
+              case "$z" in *.zip) unzip -q -o "$z";; *) tar -xzf "$z";; esac
+            done
+            cd "$GITHUB_WORKSPACE"
+            HVIGOR_DIR=$(find ~/command-line-tools -maxdepth 4 -type d -name 'hvigor' | head -1 || true)
+            if [ -n "$HVIGOR_DIR" ]; then
+              echo "HVIGOR_HOME=$(dirname "$HVIGOR_DIR")" >> "$GITHUB_ENV"
+              echo "HVIGOR_HOME=$(dirname "$HVIGOR_DIR")"
+            fi
+            OHPM_BIN=$(find ~/command-line-tools -maxdepth 5 -type f -name 'ohpm' | head -1 || true)
+            if [ -n "$OHPM_BIN" ]; then
+              echo "$(dirname "$OHPM_BIN")" >> "$GITHUB_PATH"
+              echo "ohpm at: $OHPM_BIN"
+            fi
+          else
+            echo "WARN: 未找到 toolchain Release 附件，后续 hvigorw 会给出获取指引"
           fi
 
       # ------------------------------------------------------------- hvigor
