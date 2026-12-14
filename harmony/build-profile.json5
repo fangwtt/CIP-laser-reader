@@ -1,0 +1,45 @@
+{
+  // hvigor 5.x（DevEco Studio 5.x）工程模型。
+  // 说明：compileSdkVersion / targetSdkVersion 是旧版工程模型的字段，5.x 模型只使用
+  // compatibleSdkVersion（字符串形式 "5.0.0(12)" 表示 HarmonyOS NEXT 5.0 / API 12）。
+  // 在 DevEco Studio 中打开工程后，如果本机 SDK 版本不同，IDE 会提示一键同步；
+  // 云端构建（.github/workflows/harmony.yml）用 OpenHarmony 公开 SDK 镜像，见注释。
+  "app": {
+    "signingConfigs": [],
+    "products": [
+      {
+        "name": "default",
+        "compatibleSdkVersion": "5.0.0(12)",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
+      }
+    ],
+    "buildModeSet": [
+      {
+        "name": "debug"
+      },
+      {
+        "name": "release"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "entry",
+      "srcPath": "./entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    }
+  ]
+}

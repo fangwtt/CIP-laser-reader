@@ -1,0 +1,52 @@
+#!/bin/bash
+
+# -----------------------------------------------------------------------------
+#  hvigorw script for starting the Hvigor daemon（DevEco Studio 5.x 风格）。
+#
+#  用法（在 harmony/ 目录下）：
+#    ./hvigorw assembleHap --mode module -p product=default -p buildMode=release --no-daemon
+#
+#  说明：
+#  - DevEco Studio 打开本工程后构建不依赖本脚本（IDE 自带 hvigor）。
+#  - 命令行 / CI 构建时，本脚本先定位 node，再执行 hvigor/hvigor.js（启动器），
+#    启动器按顺序查找 hvigor：项目 node_modules → DevEco / command-line-tools
+#    自带路径 → 用户目录缓存。找不到时给出明确指引（见 hvigor.js）。
+# -----------------------------------------------------------------------------
+
+# resolve links - $0 may be a softlink
+PRG="$0"
+
+while [ -h "$PRG" ] ; do
+  ls=`ls -ld "$PRG"`
+  link=`expr "$ls" : '.*-> \(.*\)$'`
+  if expr "$link" : '/.*' > /dev/null; then
+    PRG="$link"
+  else
+    PRG=`dirname "$PRG"`/"$link"
+  fi
+done
+
+DIR_NAME=`dirname "$PRG"`
+HVIGOR_APP_HOME="`cd "$DIR_NAME" && pwd`"
+
+# 优先使用 DevEco Studio 自带的 JBR/JDK 与 node（macOS），其次取环境变量。
+if [ -z "$JAVA_HOME" ] ; then
+  if [ -d "/Applications/DevEco-Studio.app/Contents/jbr/Contents/Home" ] ; then
+    JAVA_HOME="/Applications/DevEco-Studio.app/Contents/jbr/Contents/Home"
+  fi
+fi
+export JAVA_HOME
+
+if [ -z "$NODE_HOME" ] ; then
+  if [ -d "/Applications/DevEco-Studio.app/Contents/tools/node" ] ; then
+    NODE_HOME="/Applications/DevEco-Studio.app/Contents/tools/node"
+  fi
+fi
+export NODE_HOME
+
+NODE_BIN="node"
+if [ -n "$NODE_HOME" ] && [ -x "$NODE_HOME/bin/node" ] ; then
+  NODE_BIN="$NODE_HOME/bin/node"
+fi
+
+exec "$NODE_BIN" "$HVIGOR_APP_HOME/hvigor/hvigor.js" "$@"

@@ -1,0 +1,16 @@
+{
+  // hvigor 工程模型版本（DevEco Studio 5.x 默认）。
+  // dependencies 里声明的 hvigor 及 hvigor 插件由 DevEco Studio / hvigor 启动器
+  // 按 modelVersion 自动解析；命令行构建（hvigorw）时会尝试：
+  //   1. 项目 node_modules（`ohpm install --all` 或 CI 预装）；
+  //   2. DevEco Studio / 华为 command-line-tools 自带 hvigor。
+  "modelVersion": "5.0.0",
+  "dependencies": {
+    "@ohos/hvigor": "5.0.0",
+    "@ohos/hvigor-ohos-plugin": "5.0.0"
+  },
+  "execution": {},
+  "logging": {},
+  "debugging": {},
+  "nodeOptions": {}
+}

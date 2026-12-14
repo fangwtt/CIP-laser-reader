@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "CIP激光通讯主模块"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "CIP激光通讯：CIP 激光参数读写工作台"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "CIP激光通讯"
+    },
+    {
+      "name": "internet_reason",
+      "value": "用于与激光控制器建立 EtherNet/IP（CIP）TCP 连接以读写参数"
+    }
+  ]
+}
